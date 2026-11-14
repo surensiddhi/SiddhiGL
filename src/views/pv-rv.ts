@@ -97,6 +97,10 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   let bankLine:  LineState   = makeLine(true);
   let ccRows:    CcRow[]     = [];
   let saving                 = false;
+  // Last-fetched rows per mid-line, keyed by line.uid — lets blur-commit accept
+  // an exact typed match without a click, mirroring attachLookup's onBlur.
+  const _acctRowsByUid:  Map<number, { value: string; label: string; req: boolean; ptype: string }[]> = new Map();
+  const _partyRowsByUid: Map<number, { value: string; label: string }[]> = new Map();
   let _bsViewYear            = 0;
   let _bsViewMonth           = 0;
 
@@ -121,7 +125,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
         <label style="${LBL}">${cfg.partyLabel} <span style="color:red">*</span></label>
         <div>
           <div style="position:relative">
-            <input id="${p}-party-in" type="text" placeholder="party code or name"
+            <input id="${p}-party-in" type="text" placeholder="Type party, then select from the list"
               style="width:100%;box-sizing:border-box" />
             <div id="${p}-party-drop" hidden
               style="position:absolute;top:100%;left:0;right:0;z-index:200;
@@ -159,7 +163,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
         <label id="${p}-bank-lbl" style="${LBL}">Cash / Bank A/c <span style="color:red">*</span></label>
         <div>
           <div style="position:relative">
-            <input id="${p}-bank-in" type="text" placeholder="account code or name"
+            <input id="${p}-bank-in" type="text" placeholder="Type account, then select from the list"
               style="width:100%;box-sizing:border-box" />
             <div id="${p}-bank-drop" hidden
               style="position:absolute;top:100%;left:0;right:0;z-index:200;
@@ -337,19 +341,61 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
   // ── Header party typeahead ─────────────────────────────────────────────────
   let partyTimer: ReturnType<typeof setTimeout>;
+  // Last-fetched rows, kept so blur-commit (below) can accept an exact typed
+  // match without requiring a click — mirrors attachLookup's onBlur behaviour.
+  let _partyRows: { code: string; name: string; type: string; ctrl: string }[] = [];
 
   partyInEl.addEventListener('input', () => {
     clearTimeout(partyTimer);
     partyTimer = setTimeout(() => fetchHeaderParty(partyInEl.value.trim()), 280);
   });
   partyInEl.addEventListener('focus', () => fetchHeaderParty(partyInEl.value.trim()));
-  partyInEl.addEventListener('blur',  () => { setTimeout(() => { partyDropEl.hidden = true; }, 200); });
+  partyInEl.addEventListener('blur',  () => {
+    setTimeout(() => {
+      partyDropEl.hidden = true;
+      const term = partyInEl.value.trim();
+      if (!term || term.toLowerCase() === partyLine.party_code.toLowerCase()) return;
+      const lc = term.toLowerCase();
+      const match = _partyRows.find(r => r.code.toLowerCase() === lc || r.name.toLowerCase() === lc);
+      if (match) {
+        selectPartyRow(match.code, match.name, match.type, match.ctrl);
+      } else {
+        // Typed text never got picked and doesn't exactly match anything we know —
+        // revert to whatever was actually selected rather than leaving stray text
+        // that looks chosen but was never committed to the line.
+        partyInEl.value = partyLine.party_code;
+      }
+    }, 200);
+  });
+
+  function selectPartyRow(code: string, name: string, type: string, ctrl: string): void {
+    partyInEl.value         = code;
+    partyNameEl.textContent  = name + (type ? `  (${type})` : '');
+    partyDropEl.hidden       = true;
+
+    // Set party line
+    partyLine.account_no     = ctrl;
+    partyLine.requires_party = true;
+    partyLine.party_type     = type;
+    partyLine.party_code     = code;
+    partyLine.party_name     = name;
+
+    // Resolve account name for the control account
+    resolveAcctName(ctrl).then(n => {
+      partyLine.account_name = n;
+      renderLines();
+    });
+  }
 
   async function fetchHeaderParty(term: string): Promise<void> {
     try {
       const rows = await rpc<any[]>('list_parties', {
         ...ctx(), p_party_type: null, p_status: 'active', p_term: term || null,
       });
+      _partyRows = (rows ?? []).map((r: any) => ({
+        code: r.party_code ?? '', name: r.party_name ?? '',
+        type: r.party_type ?? '', ctrl: r.control_account_no ?? '',
+      }));
       if (!rows?.length) { partyDropEl.hidden = true; return; }
 
       partyDropEl.innerHTML = rows.map(r => `
@@ -371,27 +417,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
         item.addEventListener('mouseenter', () => item.style.background = 'var(--border)');
         item.addEventListener('mouseleave', () => item.style.background = '');
         item.addEventListener('mousedown', () => {
-          const code = item.dataset['code']!;
-          const name = item.dataset['name']!;
-          const type = item.dataset['type']!;
-          const ctrl = item.dataset['ctrl']!;
-
-          partyInEl.value         = code;
-          partyNameEl.textContent  = name + (type ? `  (${type})` : '');
-          partyDropEl.hidden       = true;
-
-          // Set party line
-          partyLine.account_no     = ctrl;
-          partyLine.requires_party = true;
-          partyLine.party_type     = type;
-          partyLine.party_code     = code;
-          partyLine.party_name     = name;
-
-          // Resolve account name for the control account
-          resolveAcctName(ctrl).then(n => {
-            partyLine.account_name = n;
-            renderLines();
-          });
+          selectPartyRow(item.dataset['code']!, item.dataset['name']!, item.dataset['type']!, item.dataset['ctrl']!);
         });
       });
     } catch { partyDropEl.hidden = true; }
@@ -406,17 +432,47 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
   // ── Bank account typeahead ─────────────────────────────────────────────────
   let bankTimer: ReturnType<typeof setTimeout>;
+  // Last-fetched rows, kept so blur-commit (below) can accept an exact typed
+  // match without requiring a click — mirrors attachLookup's onBlur behaviour.
+  let _bankRows: { value: string; label: string }[] = [];
 
   bankInEl.addEventListener('input', () => {
     clearTimeout(bankTimer);
     bankTimer = setTimeout(() => fetchBankDrop(bankInEl.value.trim()), 280);
   });
   bankInEl.addEventListener('focus', () => fetchBankDrop(bankInEl.value.trim()));
-  bankInEl.addEventListener('blur',  () => { setTimeout(() => { bankDropEl.hidden = true; }, 200); });
+  bankInEl.addEventListener('blur',  () => {
+    setTimeout(() => {
+      bankDropEl.hidden = true;
+      const term = bankInEl.value.trim();
+      if (!term || term.toLowerCase() === bankLine.account_no.toLowerCase()) return;
+      const lc = term.toLowerCase();
+      const match = _bankRows.find(r => r.value.toLowerCase() === lc || r.label.toLowerCase() === lc);
+      if (match) {
+        selectBankRow(match.value, match.label);
+      } else {
+        // Typed text never got picked and doesn't exactly match anything we know —
+        // revert to whatever was actually selected rather than leaving stray text
+        // that looks chosen but was never committed to the line.
+        bankInEl.value = bankLine.account_no;
+      }
+    }, 200);
+  });
+
+  function selectBankRow(value: string, label: string): void {
+    bankLine.account_no   = value;
+    bankLine.account_name = label;
+    bankLine.description  = modeEl.value || cfg.tranType;
+    bankInEl.value         = bankLine.account_no;
+    bankNameEl.textContent = bankLine.account_name;
+    bankDropEl.hidden      = true;
+    computeBankLine(); renderLines(); updateTotals();
+  }
 
   async function fetchBankDrop(term: string): Promise<void> {
     try {
-      const res = await lookupData('accounts', term);
+      const res = await lookupData('accounts_by_purpose', term, 'purpose=eq.BANK_CASH');
+      _bankRows = res.rows.map(r => ({ value: r.value, label: r.label }));
       if (!res.rows.length) { bankDropEl.hidden = true; return; }
 
       bankDropEl.innerHTML = res.rows.map(r => `
@@ -431,15 +487,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
       bankDropEl.querySelectorAll<HTMLElement>(`.${p}-bdi`).forEach(item => {
         item.addEventListener('mouseenter', () => item.style.background = 'var(--border)');
         item.addEventListener('mouseleave', () => item.style.background = '');
-        item.addEventListener('mousedown', () => {
-          bankLine.account_no   = item.dataset['v']!;
-          bankLine.account_name = item.dataset['l']!;
-          bankLine.description  = modeEl.value || cfg.tranType;
-          bankInEl.value        = bankLine.account_no;
-          bankNameEl.textContent= bankLine.account_name;
-          bankDropEl.hidden     = true;
-          computeBankLine(); renderLines(); updateTotals();
-        });
+        item.addEventListener('mousedown', () => selectBankRow(item.dataset['v']!, item.dataset['l']!));
       });
     } catch { bankDropEl.hidden = true; }
   }
@@ -557,7 +605,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
                          color:var(--text);word-break:break-all">${escHtml(l.account_no) || '—'}</div>`
           : `<div style="position:relative">
                <input class="${p}-acct-in" data-uid="${l.uid}" type="text"
-                 value="${escHtml(l.account_no)}" placeholder="code or name"
+                 value="${escHtml(l.account_no)}" placeholder="Type account, then select from list"
                  style="${IN_STYLE}" />
                <div class="${p}-acct-drop" data-uid="${l.uid}" hidden
                  style="position:absolute;top:100%;left:0;right:0;z-index:200;
@@ -582,7 +630,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
             : l.requires_party
               ? `<div style="position:relative">
                    <input class="${p}-party-in" data-uid="${l.uid}" type="text"
-                     value="${escHtml(l.party_code)}" placeholder="code or name"
+                     value="${escHtml(l.party_code)}" placeholder="Type party, then select from list"
                      style="${IN_STYLE}" />
                    <div class="${p}-party-drop" data-uid="${l.uid}" hidden
                      style="position:absolute;top:100%;left:0;right:0;z-index:200;
@@ -641,7 +689,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
           ? `<span style="color:var(--muted);font-size:.85rem">—</span>`
           : `<div style="position:relative">
                <input class="${p}-cc-in" data-uid="${l.uid}" type="text"
-                 value="${escHtml(l.cost_centre_code)}" placeholder="optional"
+                 value="${escHtml(l.cost_centre_code)}" placeholder="optional - type and select"
                  style="${IN_STYLE}" />
                <div class="${p}-cc-drop" data-uid="${l.uid}" hidden
                  style="position:absolute;top:100%;left:0;right:0;z-index:200;
@@ -717,7 +765,21 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
       acctIn.addEventListener('focus', () => {
         if (acctIn.value.trim()) fetchAcctDrop(line, acctIn, acctDrop, acctIn.value.trim());
       });
-      acctIn.addEventListener('blur', () => { setTimeout(() => { acctDrop.hidden = true; }, 200); });
+      acctIn.addEventListener('blur', () => {
+        setTimeout(() => {
+          acctDrop.hidden = true;
+          const term = acctIn.value.trim();
+          if (!term || term.toLowerCase() === line.account_no.toLowerCase()) return;
+          const lc = term.toLowerCase();
+          const rows = _acctRowsByUid.get(line.uid) ?? [];
+          const match = rows.find(r => r.value.toLowerCase() === lc || r.label.toLowerCase() === lc);
+          if (match) {
+            selectAcctRow(line, acctIn, match.value, match.label, match.req, match.ptype);
+          } else {
+            acctIn.value = line.account_no;
+          }
+        }, 200);
+      });
     }
 
     // Party typeahead (when account requires_party)
@@ -732,7 +794,19 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
       partyIn.addEventListener('focus', () =>
         fetchLinePDrop(line, partyIn, partyDrop, partyIn.value.trim()));
       partyIn.addEventListener('blur', () => {
-        setTimeout(() => { partyDrop.hidden = true; }, 200);
+        setTimeout(() => {
+          partyDrop.hidden = true;
+          const term = partyIn.value.trim();
+          if (!term || term.toLowerCase() === line.party_code.toLowerCase()) return;
+          const lc = term.toLowerCase();
+          const rows = _partyRowsByUid.get(line.uid) ?? [];
+          const match = rows.find(r => r.value.toLowerCase() === lc || r.label.toLowerCase() === lc);
+          if (match) {
+            selectLinePartyRow(line, partyIn, match.value, match.label);
+          } else {
+            partyIn.value = line.party_code;
+          }
+        }, 200);
       });
     }
 
@@ -755,11 +829,32 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   }
 
   // ── Account typeahead (mid lines) ──────────────────────────────────────────
+  function selectAcctRow(
+    line: LineState, input: HTMLInputElement, value: string, label: string, req: boolean, ptype: string
+  ): void {
+    const prevReq       = line.requires_party;
+    line.account_no     = value;
+    line.account_name   = label;
+    line.requires_party = req;
+    line.party_type     = ptype;
+    if (!line.requires_party) { line.party_code = ''; line.party_name = ''; }
+    input.value = line.account_no;
+    if (prevReq !== line.requires_party) { renderLines(); }
+    else {
+      const nameEl = el.querySelector<HTMLElement>(`.${p}-acct-name[data-uid="${line.uid}"]`);
+      if (nameEl) nameEl.textContent = line.account_name;
+    }
+  }
+
   async function fetchAcctDrop(
     line: LineState, input: HTMLInputElement, drop: HTMLElement, term: string
   ): Promise<void> {
     try {
       const result = await lookupData('accounts', term);
+      _acctRowsByUid.set(line.uid, result.rows.map(r => ({
+        value: r.value, label: r.label,
+        req: r.row['requires_party'] as boolean, ptype: String(r.row['party_type'] ?? ''),
+      })));
       if (!result.rows.length) { drop.hidden = true; return; }
 
       drop.innerHTML = result.rows.map(r => {
@@ -779,31 +874,30 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
         item.addEventListener('mouseenter', () => item.style.background = 'var(--border)');
         item.addEventListener('mouseleave', () => item.style.background = '');
         item.addEventListener('mousedown', () => {
-          const prevReq       = line.requires_party;
-          line.account_no     = item.dataset['v']!;
-          line.account_name   = item.dataset['l']!;
-          line.requires_party = item.dataset['req'] === 'true';
-          line.party_type     = item.dataset['pt'] ?? '';
-          if (!line.requires_party) { line.party_code = ''; line.party_name = ''; }
-          input.value = line.account_no;
+          selectAcctRow(line, input, item.dataset['v']!, item.dataset['l']!,
+            item.dataset['req'] === 'true', item.dataset['pt'] ?? '');
           drop.hidden = true;
-          if (prevReq !== line.requires_party) { renderLines(); }
-          else {
-            const nameEl = el.querySelector<HTMLElement>(`.${p}-acct-name[data-uid="${line.uid}"]`);
-            if (nameEl) nameEl.textContent = line.account_name;
-          }
         });
       });
     } catch { drop.hidden = true; }
   }
 
   // ── Party typeahead (mid-line party column) ────────────────────────────────
+  function selectLinePartyRow(line: LineState, input: HTMLInputElement, value: string, label: string): void {
+    line.party_code = value;
+    line.party_name = label;
+    input.value = line.party_code;
+    const nameEl = el.querySelector<HTMLElement>(`.${p}-party-name[data-uid="${line.uid}"]`);
+    if (nameEl) nameEl.textContent = line.party_name;
+  }
+
   async function fetchLinePDrop(
     line: LineState, input: HTMLInputElement, drop: HTMLElement, term: string
   ): Promise<void> {
     if (!line.account_no) { drop.hidden = true; return; }
     try {
       const result = await lookupData('parties_by_account', term, `control=eq.${line.account_no}`);
+      _partyRowsByUid.set(line.uid, result.rows.map(r => ({ value: r.value, label: r.label })));
       if (!result.rows.length) { drop.hidden = true; return; }
 
       drop.innerHTML = result.rows.map(r =>
@@ -820,12 +914,8 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
         item.addEventListener('mouseenter', () => item.style.background = 'var(--border)');
         item.addEventListener('mouseleave', () => item.style.background = '');
         item.addEventListener('mousedown', () => {
-          line.party_code = item.dataset['v']!;
-          line.party_name = item.dataset['l']!;
-          input.value = line.party_code;
+          selectLinePartyRow(line, input, item.dataset['v']!, item.dataset['l']!);
           drop.hidden = true;
-          const nameEl = el.querySelector<HTMLElement>(`.${p}-party-name[data-uid="${line.uid}"]`);
-          if (nameEl) nameEl.textContent = line.party_name;
         });
       });
     } catch { drop.hidden = true; }

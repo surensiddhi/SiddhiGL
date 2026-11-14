@@ -16,9 +16,13 @@
   import Money from './screens/Money.svelte';
   import PhotoBill from './screens/PhotoBill.svelte';
   import EntryDetail from './screens/EntryDetail.svelte';
+  import PriceList from './screens/PriceList.svelte';
+  import Today from './screens/Today.svelte';
+  import DayClose from './screens/DayClose.svelte';
   import { sendPending } from './lib/entries.js';
 
   // loading | register | setpin | pin | home | coming | sale | expense | saved | entries | detail
+  // | prices | today | dayclose
   let screen = $state('loading');
   let saved = $state(null);         // the entry just saved
   let formKey = $state(0);          // bump to start a fresh form
@@ -87,7 +91,8 @@
   // Tile action (from mob.menu) -> screen
   const SCREENS = {
     SALE: 'sale', EXPENSE: 'expense', RECEIPT: 'receipt', PAYMENT: 'payment',
-    PHOTO: 'photo', MY_ENTRIES: 'entries'
+    PHOTO: 'photo', MY_ENTRIES: 'entries',
+    PRICE_LIST: 'prices', TODAY: 'today', DAY_CLOSE: 'dayclose'
   };
 
   function open(t, title) {
@@ -107,6 +112,10 @@
   }
 
   const home = () => (screen = 'home');
+
+  // Day Close button on Today: only when this user also has the Day Close tile
+  let canClose = $state(false);
+  $effect(() => { if (screen === 'today') db.menu.filter(t => t.action === 'DAY_CLOSE').count().then(n => (canClose = n > 0)); });
 
   // Detail opens from My Entries or Saved; Back returns there
   function view(entry, back) {
@@ -139,6 +148,12 @@
   <MyEntries onBack={home} onOpen={(e) => view(e, 'entries')} />
 {:else if screen === 'detail'}
   <EntryDetail entry={detail.entry} onBack={() => (screen = detail.back)} />
+{:else if screen === 'prices'}
+  <PriceList onBack={home} />
+{:else if screen === 'today'}
+  {#key formKey}<Today onBack={home} onDayClose={canClose ? () => { formKey++; screen = 'dayclose'; } : null} />{/key}
+{:else if screen === 'dayclose'}
+  {#key formKey}<DayClose onBack={() => { formKey++; screen = 'today'; }} />{/key}
 {:else if screen === 'coming'}
   <Coming title={tile.title} icon={tile.icon} onBack={home} />
 {/if}

@@ -101,4 +101,14 @@ export interface CompanyConfig {
   vat_receivable_account_no?:  string;
   default_sales_due_days?:     number;
   default_purchase_due_days?:  number;
+  fx_gain_loss_account_no?:    string;
+  track_stock?:                boolean;
+  sales_discount_account_no?:  string;    // VIP discount posts here (Income class, shown as a minus line)
+  prices_include_vat?:         boolean;   // sales prices are what the customer pays; VAT is taken out, not added
+  rate_edit_tolerance_pct?:    number | null;   // Sales Bill rate edit limit ±%; null = off (no approval needed)
+  vip_level2_adj_pct?:         number | null;   // level 2 VIP % = item VIP % + this; null = no VIP on level 2
+  simple_mode?:                boolean;   // mobile: small non-VAT shop, free-text items, no item list
+  simple_sales_account_no?:    string | null;   // Simple mode sales post here on approval
+  setup_progress?:             Record<string, unknown>;
+  setup_completed_at?:         string | null;
 }

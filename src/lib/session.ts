@@ -18,6 +18,8 @@ export interface UserSession {
   is_super_admin:     boolean;
   modules:            string;
   must_change_password: boolean;
+  /** Signed session token issued by the Worker at login; sent on every call. */
+  token?:             string;
 }
 
 const ROLE_NUM: Record<string, number> = {

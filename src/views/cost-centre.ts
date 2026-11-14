@@ -89,7 +89,7 @@ export async function init(el: HTMLElement): Promise<void> {
           </div>
           <div class="field" style="margin-bottom:14px">
             <label>Name <span style="color:red">*</span></label>
-            <input id="cc-name" type="text" required maxlength="80" />
+            <input id="cc-name" type="text" required maxlength="80" placeholder="e.g. Head Office" />
           </div>
           <div style="margin-bottom:16px">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer">

@@ -27,7 +27,11 @@
   );
 
   async function load() {
-    tiles = (await db.menu.toArray()).sort((a, b) => a.sort - b.sort);
+    // Simple mode (small shop, no item list): no Price List tile
+    const simple = !!(await getMeta('company'))?.simple_mode;
+    tiles = (await db.menu.toArray())
+      .filter(t => !(simple && t.action === 'PRICE_LIST'))
+      .sort((a, b) => a.sort - b.sort);
     lastSync = await getMeta('last_sync');
     lang = (await getMeta('lang')) ?? 'en';
     waiting = await waitingCount();

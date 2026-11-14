@@ -5,25 +5,29 @@
 
 import { rpc } from '../lib/rpc';
 import { ctx, roleLevel, getSession } from '../lib/session';
+import { exportAoaToXlsx } from '../lib/excel-export';
+import { lookupData } from '../services/lookup';
 
 interface AccType {
-  acc_type:      string;
-  acc_type_desc: string;
-  acc_class:     string;
-  bal_type:      string;
-  parent_code:   string | null;
-  tran_level:    boolean;
-  acc_group:     string | null;
-  active:        boolean;
-  depth:         number;
-  has_children:  boolean;
+  acc_type:       string;
+  acc_type_desc:  string;
+  acc_class:      string;
+  bal_type:       string;
+  parent_code:    string | null;
+  tran_level:     boolean;
+  acc_group:      string | null;
+  active:         boolean;
+  depth:          number;
+  has_children:   boolean;
+  requires_party: boolean;
+  party_type:     string | null;
 }
 
 const CLASS_LABEL: Record<string, string> = {
-  A: 'Asset', L: 'Liability', E: 'Equity', I: 'Income', X: 'Expense',
+  A: 'Asset', L: 'Liability', E: 'Equity', I: 'Income', O: 'Expense',
 };
 const CLASS_COLOR: Record<string, string> = {
-  A: '#0284C7', L: '#DC2626', E: '#059669', I: '#7C3AED', X: '#D97706',
+  A: '#0284C7', L: '#DC2626', E: '#059669', I: '#7C3AED', O: '#D97706',
 };
 
 let _rows: AccType[] = [];
@@ -55,6 +59,7 @@ export async function init(el: HTMLElement): Promise<void> {
       </select>
       <button id="at-expand-all"   class="btn btn-secondary" style="font-size:.8rem;padding:5px 10px">Expand All</button>
       <button id="at-collapse-all" class="btn btn-secondary" style="font-size:.8rem;padding:5px 10px">Collapse All</button>
+      <button id="at-export" class="btn btn-secondary" style="font-size:.8rem;padding:5px 10px;margin-left:auto">Export</button>
     </div>
 
     <div id="at-msg" hidden style="padding:8px 12px;border-radius:6px;margin-bottom:10px;font-size:.875rem"></div>
@@ -99,7 +104,7 @@ export async function init(el: HTMLElement): Promise<void> {
           </div>
           <div class="field" style="margin-bottom:12px">
             <label>Description <span style="color:red">*</span></label>
-            <input id="at-desc" type="text" required maxlength="80" />
+            <input id="at-desc" type="text" required maxlength="80" placeholder="e.g. Cash and Bank" />
           </div>
           <div class="field" style="margin-bottom:12px">
             <label>Parent Type</label>
@@ -125,6 +130,19 @@ export async function init(el: HTMLElement): Promise<void> {
               </span>
             </label>
           </div>
+          <div id="at-party-block" style="margin-bottom:16px">
+            <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
+              <input id="at-party" type="checkbox" style="margin-top:3px" />
+              <span style="font-size:.875rem;line-height:1.4">
+                Party account<br>
+                <span style="font-size:.75rem;color:var(--muted)">Accounts under this type will require a customer/supplier</span>
+              </span>
+            </label>
+            <select id="at-party-type" hidden style="margin-top:8px;width:100%">
+              <option value="">Select Debtor / Creditor…</option>
+            </select>
+            <div id="at-party-note" hidden style="font-size:.72rem;color:var(--muted);margin-top:4px">Only a posting-level type can be a party account</div>
+          </div>
           <div style="margin-bottom:16px">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
               <input id="at-active" type="checkbox" checked />
@@ -149,12 +167,21 @@ export async function init(el: HTMLElement): Promise<void> {
   });
   el.querySelector('#at-expand-all')?.addEventListener('click',  () => { _collapsed.clear();              renderTable(el); });
   el.querySelector('#at-collapse-all')?.addEventListener('click', () => { _rows.filter(r => r.has_children).forEach(r => _collapsed.add(r.acc_type)); renderTable(el); });
+  el.querySelector('#at-export')?.addEventListener('click', () => exportAccountTypes());
 
   // Wire panel
   el.querySelector('#at-add')?.addEventListener('click',        () => openPanel(el, null, null));
   el.querySelector('#at-panel-close')?.addEventListener('click', () => closePanel(el));
   el.querySelector('#at-cancel')?.addEventListener('click',      () => closePanel(el));
   el.querySelector('#at-form')?.addEventListener('submit',       (e) => handleSave(e, el));
+
+  // Party-account checkbox toggles the Debtor/Creditor picker; unchecking
+  // "Posting level" disables the whole block (mirrors save_account_type's
+  // own validation, so the error only ever shows up as a nudge, not a surprise).
+  el.querySelector('#at-party')?.addEventListener('change', () => updatePartyUI(el));
+  el.querySelector('#at-tran')?.addEventListener('change',  () => updatePartyUI(el));
+
+  void loadPartyTypeOptions(el);
 
   // Auto-suggest code when parent changes
   el.querySelector<HTMLSelectElement>('#at-parent')?.addEventListener('change', async () => {
@@ -239,6 +266,7 @@ function renderTable(el: HTMLElement): void {
             <span style="font-family:monospace;font-size:.85rem;color:var(--muted)">${r.acc_type}</span>
             <span style="font-size:.9rem">${r.acc_type_desc}</span>
             ${r.tran_level ? `<span class="badge badge-posted" style="font-size:.65rem;padding:1px 6px">posting</span>` : ''}
+            ${r.requires_party ? `<span class="badge" style="font-size:.65rem;padding:1px 6px;background:#EFF6FF;color:#1D4ED8;border-radius:4px" title="Accounts under this type require a party">party: ${r.party_type === 'D' ? 'Debtor' : r.party_type === 'C' ? 'Creditor' : r.party_type}</span>` : ''}
           </div>
         </td>
         <td><span style="font-size:.78rem;font-weight:600;color:${color}">${CLASS_LABEL[r.acc_class] ?? r.acc_class}</span></td>
@@ -286,6 +314,41 @@ function populateParentSelect(el: HTMLElement, exclude?: string): void {
         return `<option value="${r.acc_type}">${pad}${r.acc_type} — ${r.acc_type_desc}</option>`;
       }).join('');
   sel.value = cur;
+}
+
+// ---------- party-account picker ----------
+
+async function loadPartyTypeOptions(el: HTMLElement): Promise<void> {
+  try {
+    const result = await lookupData('party_types');
+    const sel = el.querySelector<HTMLSelectElement>('#at-party-type');
+    if (sel) {
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">Select Debtor / Creditor…</option>` +
+        result.rows.map(o => `<option value="${o.value}">${o.label}</option>`).join('');
+      sel.value = cur;
+    }
+  } catch { /* non-fatal — party lookup can't block the type list */ }
+}
+
+/** Keeps the party checkbox/select in sync with "Posting level", matching
+ *  save_account_type's own rule: only a posting-level type can be a party account. */
+function updatePartyUI(el: HTMLElement): void {
+  const tranChk   = el.querySelector<HTMLInputElement>('#at-tran')!;
+  const partyChk  = el.querySelector<HTMLInputElement>('#at-party')!;
+  const typeSel   = el.querySelector<HTMLSelectElement>('#at-party-type')!;
+  const note      = el.querySelector<HTMLElement>('#at-party-note')!;
+
+  const isPosting = tranChk.checked;
+  partyChk.disabled = !isPosting;
+  note.hidden = isPosting;
+  if (!isPosting) {
+    partyChk.checked = false;
+  }
+  typeSel.hidden = !partyChk.checked;
+  if (!partyChk.checked) {
+    typeSel.value = '';
+  }
 }
 
 // ---------- panel ----------
@@ -341,6 +404,9 @@ function openPanel(el: HTMLElement, code: string | null, forceParent: string | n
     tranChk.checked      = row.tran_level;
     activeChk.checked    = row.active;
     updateClassDisplay(el, row.parent_code);
+    el.querySelector<HTMLInputElement>('#at-party')!.checked = row.requires_party;
+    updatePartyUI(el);
+    el.querySelector<HTMLSelectElement>('#at-party-type')!.value = row.party_type ?? '';
   } else {
     // Add mode (possibly with pre-selected parent for + Child)
     titleEl.textContent  = forceParent ? '+ Add Child Type' : 'Add Account Type';
@@ -355,6 +421,8 @@ function openPanel(el: HTMLElement, code: string | null, forceParent: string | n
     tranChk.checked      = true;
     activeChk.checked    = true;
     updateClassDisplay(el, forceParent);
+    el.querySelector<HTMLInputElement>('#at-party')!.checked = false;
+    updatePartyUI(el);
 
     // Auto-suggest code for the pre-selected parent
     if (forceParent) {
@@ -386,10 +454,19 @@ async function handleSave(e: Event, el: HTMLElement): Promise<void> {
   const groupInput = el.querySelector<HTMLInputElement>('#at-group')!;
   const tranChk    = el.querySelector<HTMLInputElement>('#at-tran')!;
   const activeChk  = el.querySelector<HTMLInputElement>('#at-active')!;
+  const partyChk   = el.querySelector<HTMLInputElement>('#at-party')!;
+  const partyTypeSel = el.querySelector<HTMLSelectElement>('#at-party-type')!;
   const errEl      = el.querySelector<HTMLElement>('#at-form-err')!;
   const saveBtn    = el.querySelector<HTMLButtonElement>('#at-save')!;
 
   errEl.hidden     = true;
+
+  if (partyChk.checked && !partyTypeSel.value) {
+    errEl.textContent = 'Pick Debtor or Creditor for a party account';
+    errEl.hidden = false;
+    return;
+  }
+
   saveBtn.disabled = true;
   saveBtn.textContent = 'Saving…';
 
@@ -402,6 +479,12 @@ async function handleSave(e: Event, el: HTMLElement): Promise<void> {
       p_tran_level:    tranChk.checked,
       p_acc_group:     groupInput.value.trim().toUpperCase() || null,
       p_active:        activeChk.checked,
+      // Tells the backend this is an edit of an existing type, not a new one — needed
+      // because the code box is pre-filled with a suggested code for "+ Child" too, so
+      // "is the code box blank" can no longer be used to tell add vs. edit apart.
+      p_orig_type:     _editCode,
+      p_requires_party: partyChk.checked,
+      p_party_type:     partyChk.checked ? partyTypeSel.value : null,
     });
     closePanel(el);
     showMsg(el, 'Saved successfully', 'success');
@@ -425,6 +508,34 @@ async function handleDelete(el: HTMLElement, code: string): Promise<void> {
   } catch (err) {
     showMsg(el, `Delete failed: ${err instanceof Error ? err.message : err}`, 'error');
   }
+}
+
+// ---------- export ----------
+
+/**
+ * Standalone Account Type reference export — independent of the CSV Import
+ * Wizard's own "Download Account Types" button (which only lists posting-
+ * level codes, for import validation). This one exports the full tree
+ * exactly as loaded on screen (group headers and posting leaves alike,
+ * indented by depth) so support/business users have a quick, printable
+ * reference without opening an import flow.
+ */
+function exportAccountTypes(): void {
+  const header = ['Code', 'Description', 'Class', 'Balance Type', 'Parent', 'Posting', 'Group', 'Active'];
+  const aoa: (string | number | null)[][] = [
+    header,
+    ..._rows.map(r => [
+      r.acc_type,
+      `${'  '.repeat(r.depth)}${r.acc_type_desc}`,
+      CLASS_LABEL[r.acc_class] ?? r.acc_class,
+      r.bal_type === 'D' ? 'Dr' : 'Cr',
+      r.parent_code ?? '',
+      r.tran_level ? 'Yes' : 'No',
+      r.acc_group ?? '',
+      r.active ? 'Yes' : 'No',
+    ]),
+  ];
+  exportAoaToXlsx('Account_Types.xlsx', 'Account Types', aoa, [], [10, 34, 10, 10, 10, 9, 12, 8]);
 }
 
 // ---------- helpers ----------

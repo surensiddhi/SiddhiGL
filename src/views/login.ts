@@ -21,7 +21,7 @@ function renderLogin(el: HTMLElement): void {
     <div style="display:flex;align-items:center;justify-content:center;min-height:100dvh;background:#F5F5F4">
       <div style="background:#fff;border:1px solid #E7E5E4;border-radius:12px;padding:40px;width:360px;max-width:95vw">
         <h1 style="font-size:1.6rem;font-weight:900;margin-bottom:4px;letter-spacing:-.02em">
-          Siddhi<span style="color:#0284C7">GL</span>
+          Siddhi<span class="brand-accent">GL</span>
         </h1>
         <p style="color:#78716C;margin-bottom:28px;font-size:0.875rem">Accounting System</p>
 

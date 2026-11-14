@@ -20,6 +20,15 @@ export interface LookupOptions {
   runtimeFilter?: string;   // e.g. 'control_account_no=eq.10005'
   onSelect:       (row: LookupRow) => void;
   onClear?:       () => void;
+  /** Shown as a hint inside the box, e.g. "Type item name or code, then select from the list". */
+  placeholder?:   string;
+  /**
+   * Called when the box is left (blur/tab) with text typed but nothing picked from the
+   * dropdown, and that text doesn't exactly match any known row. The input is cleared
+   * automatically before this fires — use it to flag the field so the user knows the
+   * value was NOT saved and they need to pick from the list.
+   */
+  onInvalid?:     (typedText: string) => void;
 }
 
 export function attachLookup(input: HTMLInputElement, opts: LookupOptions): () => void {
@@ -28,6 +37,9 @@ export function attachLookup(input: HTMLInputElement, opts: LookupOptions): () =
   let allRows:    LookupRow[] = [];
   let fromCache = false;
   let loaded    = false;
+  let justPicked = false; // true right after a row was selected — skip the blur re-check once
+
+  if (opts.placeholder) input.placeholder = opts.placeholder;
 
   // ── Dropdown rendering ────────────────────────────────────────────────────
 
@@ -55,6 +67,7 @@ export function attachLookup(input: HTMLInputElement, opts: LookupOptions): () =
       item.textContent = row.label;
       item.addEventListener('mousedown', e => {
         e.preventDefault();
+        justPicked = true;
         input.value = row.label;
         opts.onSelect(row);
         closeDropdown();
@@ -115,7 +128,28 @@ export function attachLookup(input: HTMLInputElement, opts: LookupOptions): () =
   }
 
   function onBlur(): void {
-    setTimeout(closeDropdown, 160);
+    // Delay so a mousedown on a dropdown row (which fires just before blur) can run first.
+    setTimeout(() => {
+      closeDropdown();
+      if (justPicked) { justPicked = false; return; }
+
+      const term = input.value.trim();
+      if (!term) { opts.onClear?.(); return; }
+
+      const lc = term.toLowerCase();
+      const match = allRows.find(r => r.label.toLowerCase() === lc || r.value.toLowerCase() === lc);
+      if (match) {
+        // They typed the right thing but never clicked/Enter-selected it — accept it now
+        // rather than silently dropping the value, which is what was confusing users.
+        input.value = match.label;
+        opts.onSelect(match);
+      } else {
+        // Doesn't match anything we know about — clear it and tell the caller so the
+        // field can be flagged, instead of leaving text on screen that was never recorded.
+        input.value = '';
+        opts.onInvalid?.(term);
+      }
+    }, 160);
   }
 
   function onKeydown(e: KeyboardEvent): void {

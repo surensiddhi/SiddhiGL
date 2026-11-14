@@ -86,7 +86,7 @@ export async function init(el: HTMLElement): Promise<void> {
           </div>
           <div class="field" style="margin-bottom:12px">
             <label>Name <span style="color:red">*</span></label>
-            <input id="ig-name" type="text" required maxlength="80" />
+            <input id="ig-name" type="text" required maxlength="80" placeholder="e.g. Groceries" />
           </div>
           <div class="field" style="margin-bottom:14px">
             <label>Parent Group (optional)</label>

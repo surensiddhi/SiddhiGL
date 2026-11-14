@@ -16,6 +16,7 @@ export interface MenuRow {
   form_name:   string | null;
   sort_order:  number;
   min_role:    string | null;
+  icon:        string | null;
 }
 
 export async function menuList(): Promise<MenuRow[]> {

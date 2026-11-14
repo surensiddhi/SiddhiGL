@@ -48,7 +48,7 @@ export async function init(el: HTMLElement): Promise<void> {
         <div class="form-grid" style="margin-bottom:14px">
           <div class="field" style="position:relative">
             <label>Item <span style="color:red">*</span></label>
-            <input id="sa-item-in" type="text" placeholder="item code or name" autocomplete="off" />
+            <input id="sa-item-in" type="text" placeholder="Type item name or code, then select from the list" autocomplete="off" />
             <div id="sa-item-drop" hidden style="position:absolute;top:100%;left:0;right:0;z-index:200;
               background:var(--surface);border:1px solid var(--border);border-radius:5px;
               box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:200px;overflow-y:auto"></div>
@@ -63,7 +63,7 @@ export async function init(el: HTMLElement): Promise<void> {
         <div class="form-grid" style="margin-bottom:14px">
           <div class="field">
             <label>Qty <span style="color:red">*</span></label>
-            <input id="sa-qty" type="number" min="0.01" step="0.01" style="text-align:right;font-family:monospace" />
+            <input id="sa-qty" type="number" min="0.01" step="0.01" placeholder="0.00" style="text-align:right;font-family:monospace" />
           </div>
           <div class="field">
             <label>Rate <span style="color:red">*</span></label>
@@ -81,14 +81,14 @@ export async function init(el: HTMLElement): Promise<void> {
         <div class="form-grid" style="margin-bottom:14px">
           <div class="field" style="position:relative">
             <label>Expense Account <span style="color:red">*</span></label>
-            <input id="sa-exp-in" type="text" placeholder="code or name" autocomplete="off" />
+            <input id="sa-exp-in" type="text" placeholder="Type account, then select from the list" autocomplete="off" />
             <div id="sa-exp-drop" hidden style="position:absolute;top:100%;left:0;right:0;z-index:200;
               background:var(--surface);border:1px solid var(--border);border-radius:5px;
               box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:200px;overflow-y:auto"></div>
           </div>
           <div class="field" style="position:relative">
             <label>Inventory Account <span style="color:red">*</span></label>
-            <input id="sa-inv-in" type="text" placeholder="code or name" autocomplete="off" />
+            <input id="sa-inv-in" type="text" placeholder="Type account, then select from the list" autocomplete="off" />
             <div id="sa-inv-drop" hidden style="position:absolute;top:100%;left:0;right:0;z-index:200;
               background:var(--surface);border:1px solid var(--border);border-radius:5px;
               box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:200px;overflow-y:auto"></div>

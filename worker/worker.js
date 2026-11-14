@@ -48,7 +48,7 @@ const RULES = {
   'account_title', 'adj_list', 'ap_list', 'ap_save', 'ap_set_active', 'approve_voucher',
   'bill_get', 'bill_lines_get', 'bill_list', 'bill_vat_register', 'bill_void',
   'bill_request_cancel', 'bill_request_decide', 'bill_request_list', 'bill_request_post',
-  'save_billing_controls',
+  'save_billing_controls', 'save_simple_mode',
   'cc_list', 'cc_save', 'cc_set_active', 'clear_sample_data', 'dashboard_summary',
   'delete_account', 'delete_account_type', 'delete_party',
   'dept_list', 'dept_save', 'dept_set_active', 'generate_coa_from_types',
@@ -88,6 +88,8 @@ Object.assign(RULES, {
   mob_sync_masters:    'ctx',
   mob_submit_entry:    'ctx',
   mob_my_entries:      'ctx',
+  mob_today_summary:   'ctx',   // 2026-11-14 Today report / Day Close data
+  mob_day_close_save:  'ctx',   // 2026-11-14 Day Close
   mob_list_devices:    'ctx',
   mob_revoke_device:   'ctx',
   mob_reset_pin:       'ctx',

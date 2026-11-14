@@ -7,13 +7,24 @@
  *   list_accounts(p_tenant, p_status, p_acc_type, p_caller, p_term)
  *   save_account(p_tenant, p_caller, p_account_no, p_name, p_acc_type,
  *                p_requires_party, p_party_type, p_open_balance, p_open_date,
- *                p_active, p_ask_description)
+ *                p_active, p_ask_description, p_orig_account_no, p_purpose)
+ *   p_orig_account_no is null on Add, and the original account_no on Edit —
+ *   ADD vs EDIT is decided by this param, never by whether p_account_no is
+ *   blank (the field can be pre-filled by the auto-suggest even on Add).
+ *   p_purpose: text[] tag used to narrow other screens' account dropdowns
+ *   (e.g. Freight Line accounts) — separate from acc_group, which drives
+ *   fixed system automation (Trading-account setup, VAT posting) and must
+ *   not be repurposed for UI filtering.
  *   delete_account(p_tenant, p_caller, p_account_no)
  *   next_account_no(p_tenant, p_caller, p_acc_type)
  */
 
 import { rpc } from '../lib/rpc';
 import { ctx, roleLevel, getSession } from '../lib/session';
+import { openImportWizard } from '../lib/import-wizard';
+import { chartOfAccountsImportConfig } from '../import-configs/chart-of-accounts';
+import { openingBalanceImportConfig } from '../import-configs/opening-balance';
+import { lookupData } from '../services/lookup';
 
 interface Account {
   account_no:      string;
@@ -25,7 +36,10 @@ interface Account {
   open_balance?:   number;
   open_date?:      string;
   ask_description?: boolean;
+  purpose?:        string[];
 }
+
+interface PurposeOpt { value: string; label: string; }
 
 interface AccType {
   acc_type:      string;
@@ -36,11 +50,12 @@ interface AccType {
 }
 
 const CLASS_COLOR: Record<string, string> = {
-  A: '#0284C7', L: '#DC2626', E: '#059669', I: '#7C3AED', X: '#D97706',
+  A: '#0284C7', L: '#DC2626', E: '#059669', I: '#7C3AED', O: '#D97706',
 };
 
 let _accounts: Account[] = [];
 let _accTypes: AccType[]  = [];
+let _purposes: PurposeOpt[] = [];
 let _editNo:   string | null = null;
 let _canEdit   = false;
 let _filter: 'active' | 'inactive' | 'all' = 'active';
@@ -57,7 +72,12 @@ export async function init(el: HTMLElement): Promise<void> {
   el.innerHTML = `
     <div class="page-header">
       <span class="page-title">Accounts</span>
-      ${_canEdit ? `<button id="am-add" class="btn btn-primary">+ New Account</button>` : ''}
+      ${_canEdit ? `
+        <div style="display:flex;gap:8px">
+          <button id="am-import-coa" class="btn btn-secondary">Import Accounts</button>
+          <button id="am-import-ob"  class="btn btn-secondary">Import Opening Balances</button>
+          <button id="am-add" class="btn btn-primary">+ New Account</button>
+        </div>` : ''}
     </div>
 
     <div class="toolbar" style="gap:8px;margin-bottom:12px">
@@ -114,7 +134,7 @@ export async function init(el: HTMLElement): Promise<void> {
           </div>
           <div class="field" style="margin-bottom:12px">
             <label>Name <span style="color:red">*</span></label>
-            <input id="am-name" type="text" required maxlength="100" />
+            <input id="am-name" type="text" required maxlength="100" placeholder="e.g. Cash in Hand" />
           </div>
           <div class="field" style="margin-bottom:12px">
             <label>Account Type <span style="color:red">*</span></label>
@@ -156,6 +176,7 @@ export async function init(el: HTMLElement): Promise<void> {
               <span style="font-size:.875rem">Active</span>
             </label>
           </div>
+          <div id="am-purpose-list" style="margin-bottom:16px"></div>
           <div id="am-form-err" hidden style="color:#DC2626;font-size:.8rem;margin-bottom:10px;padding:6px 8px;background:#FEF2F2;border-radius:5px"></div>
           <div style="display:flex;gap:8px">
             <button type="button" id="am-cancel" class="btn btn-secondary" style="flex:1">Cancel</button>
@@ -190,6 +211,8 @@ export async function init(el: HTMLElement): Promise<void> {
 
   // Panel events
   el.querySelector('#am-add')?.addEventListener('click',        () => openPanel(el, null));
+  el.querySelector('#am-import-coa')?.addEventListener('click', () => openImportWizard(chartOfAccountsImportConfig, () => loadData(el)));
+  el.querySelector('#am-import-ob')?.addEventListener('click',  () => openImportWizard(openingBalanceImportConfig, () => loadData(el)));
   el.querySelector('#am-panel-close')?.addEventListener('click', () => closePanel(el));
   el.querySelector('#am-cancel')?.addEventListener('click',      () => closePanel(el));
   el.querySelector('#am-form')?.addEventListener('submit',       (e) => handleSave(e, el));
@@ -212,17 +235,45 @@ export async function init(el: HTMLElement): Promise<void> {
 
 async function loadData(el: HTMLElement): Promise<void> {
   try {
-    const [accounts, types] = await Promise.all([
+    const [accounts, types, purposesRes] = await Promise.all([
       rpc<Account[]>('list_accounts', { ...ctx(), p_status: 'all', p_acc_type: null, p_term: null }),
       rpc<AccType[]>('list_account_types', { ...ctx(), p_status: 'all' }),
+      lookupData('account_purposes'),
     ]);
     _accounts = Array.isArray(accounts) ? accounts : [];
     _accTypes = Array.isArray(types)    ? types    : [];
+    _purposes = purposesRes.rows.map(r => ({ value: r.value, label: r.label }));
     renderTable(el);
     populateTypeSelect(el);
+    renderPurposeCheckboxes(el);
   } catch (err) {
     showMsg(el, `Load failed: ${err instanceof Error ? err.message : err}`, 'error');
   }
+}
+
+// Purpose checkboxes are rendered from the admin-managed Account Purposes list
+// (see views/account-purpose.ts) rather than hardcoded — add a purpose there
+// and it appears here automatically, no code change needed. Wiring a *new*
+// dropdown elsewhere to filter by a purpose code is still a one-line change
+// in services/lookup.ts's `accounts_by_purpose` entry — that's a screen's
+// behavior, not data, and isn't meant to be self-service.
+function renderPurposeCheckboxes(el: HTMLElement): void {
+  const wrap = el.querySelector<HTMLElement>('#am-purpose-list');
+  if (!wrap) return;
+  if (!_purposes.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:6px">
+      Purpose (controls which dropdowns elsewhere offer this account)
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      ${_purposes.map(p => `
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" class="am-purpose-chk" data-code="${p.value}" />
+          <span style="font-size:.875rem">${p.label}</span>
+        </label>
+      `).join('')}
+    </div>
+  `;
 }
 
 // ── render ────────────────────────────────────────────────────────────────────
@@ -354,6 +405,11 @@ function openPanel(el: HTMLElement, no: string | null): void {
     activeChk.checked        = true;
   }
 
+  const acc = no ? _accounts.find(a => a.account_no === no) : undefined;
+  el.querySelectorAll<HTMLInputElement>('.am-purpose-chk').forEach(chk => {
+    chk.checked = !!acc?.purpose?.includes(chk.dataset['code']!);
+  });
+
   panel.hidden = false;
   nameIn.focus();
 }
@@ -378,6 +434,9 @@ async function handleSave(e: Event, el: HTMLElement): Promise<void> {
   const activeChk = el.querySelector<HTMLInputElement>('#am-active')!;
   const errEl     = el.querySelector<HTMLElement>('#am-form-err')!;
   const saveBtn   = el.querySelector<HTMLButtonElement>('#am-save')!;
+  const purposeCodes = Array.from(el.querySelectorAll<HTMLInputElement>('.am-purpose-chk'))
+    .filter(chk => chk.checked)
+    .map(chk => chk.dataset['code']!);
 
   errEl.hidden     = true;
   saveBtn.disabled = true;
@@ -395,6 +454,8 @@ async function handleSave(e: Event, el: HTMLElement): Promise<void> {
       p_requires_party: reqParty.checked,
       p_ask_description: askDesc.checked,
       p_active:         activeChk.checked,
+      p_orig_account_no: _editNo,
+      p_purpose:        purposeCodes,
     });
     closePanel(el);
     showMsg(el, 'Account saved successfully', 'success');

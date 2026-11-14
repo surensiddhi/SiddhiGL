@@ -16,6 +16,7 @@
 import { rpc } from '../lib/rpc';
 import { ctx } from '../lib/session';
 import { lookupData } from '../services/lookup';
+import type { LookupRow } from '../types';
 import {
   isoToBs, bsToIso,
   daysInBsMonth, bsMonthStartDow, MONTH_NAMES,
@@ -439,7 +440,7 @@ export async function init(el: HTMLElement): Promise<void> {
       <td style="padding:6px 8px;vertical-align:top">
         <div style="position:relative">
           <input class="vf-acct-in" data-uid="${l.uid}" type="text"
-            value="${escHtml(l.account_no)}" placeholder="code or name"
+            value="${escHtml(l.account_no)}" placeholder="Type account, then select from list"
             ${readOnly ? 'readonly' : ''}
             style="${inputStyle}" />
           <div class="vf-acct-drop" data-uid="${l.uid}" hidden
@@ -459,7 +460,7 @@ export async function init(el: HTMLElement): Promise<void> {
         ${l.requires_party ? `
           <div style="position:relative">
             <input class="vf-party-in" data-uid="${l.uid}" type="text"
-              value="${escHtml(l.party_code)}" placeholder="code or name"
+              value="${escHtml(l.party_code)}" placeholder="Type party, then select from list"
               ${readOnly ? 'readonly' : ''}
               style="${inputStyle}" />
             <div class="vf-party-drop" data-uid="${l.uid}" hidden
@@ -502,7 +503,7 @@ export async function init(el: HTMLElement): Promise<void> {
       <td style="padding:6px 8px;vertical-align:top">
         <div style="position:relative">
           <input class="vf-cc-in" data-uid="${l.uid}" type="text"
-            value="${escHtml(l.cost_centre_code)}" placeholder="optional"
+            value="${escHtml(l.cost_centre_code)}" placeholder="optional - type and select"
             ${readOnly ? 'readonly' : ''}
             style="${inputStyle}" />
           <div class="vf-cc-drop" data-uid="${l.uid}" hidden
@@ -535,19 +536,58 @@ export async function init(el: HTMLElement): Promise<void> {
     const acctIn   = row.querySelector<HTMLInputElement>('.vf-acct-in')!;
     const acctDrop = row.querySelector<HTMLElement>('.vf-acct-drop')!;
     let acctTimer: ReturnType<typeof setTimeout>;
+    let acctRows: LookupRow[] = [];   // last rows shown, so blur can resolve a typed-but-not-clicked match
+    let acctPicked = false;           // true right after a row was actually clicked/Entered
 
     acctIn.addEventListener('input', () => {
       clearTimeout(acctTimer);
+      acctIn.style.borderColor = ''; acctIn.title = '';
       const term = acctIn.value.trim();
       if (!term) { acctDrop.hidden = true; return; }
-      acctTimer = setTimeout(() => fetchAcctDrop(line, acctIn, acctDrop, term), 280);
+      acctTimer = setTimeout(() => { void fetchAcctDrop(line, acctIn, acctDrop, term, acctPicked_set, r => acctRows = r); }, 280);
     });
     acctIn.addEventListener('focus', () => {
       const term = acctIn.value.trim();
-      if (term) fetchAcctDrop(line, acctIn, acctDrop, term);
+      if (term) void fetchAcctDrop(line, acctIn, acctDrop, term, acctPicked_set, r => acctRows = r);
     });
+    function acctPicked_set(): void { acctPicked = true; }
     acctIn.addEventListener('blur', () => {
-      setTimeout(() => { acctDrop.hidden = true; }, 200);
+      // Delay so a mousedown on a dropdown row (which fires just before blur) runs first.
+      setTimeout(() => {
+        acctDrop.hidden = true;
+        if (acctPicked) { acctPicked = false; return; }
+        const term = acctIn.value.trim();
+        if (!term || term === line.account_no) return;
+        const lc = term.toLowerCase();
+        const match = acctRows.find(r => r.value.toLowerCase() === lc || r.label.toLowerCase() === lc);
+        if (match) {
+          // Typed the right account but never clicked it — accept it now rather than
+          // silently dropping the line, which is what produced the confusing save error.
+          const prevReq       = line.requires_party;
+          line.account_no     = match.value;
+          line.account_name   = match.label;
+          line.requires_party = (match.row['requires_party'] as boolean) ?? false;
+          line.party_type     = (match.row['party_type'] as string) ?? '';
+          if (!line.requires_party) { line.party_code = ''; line.party_name = ''; }
+          acctIn.value = line.account_no;
+          acctIn.style.borderColor = ''; acctIn.title = '';
+          if (prevReq !== line.requires_party) { renderLines(); updateTotals(); }
+          else {
+            const nameEl = el.querySelector<HTMLElement>(`.vf-acct-name[data-uid="${line.uid}"]`);
+            if (nameEl) nameEl.textContent = line.account_name;
+          }
+        } else {
+          // Doesn't match any account — clear it and flag the box so it's obvious
+          // nothing was actually recorded for this line, instead of finding out only
+          // after clicking Save.
+          line.account_no = ''; line.account_name = '';
+          acctIn.value = '';
+          acctIn.style.borderColor = '#DC2626';
+          acctIn.title = 'No matching account — search again and select one from the dropdown list';
+          const nameEl = el.querySelector<HTMLElement>(`.vf-acct-name[data-uid="${line.uid}"]`);
+          if (nameEl) nameEl.textContent = '';
+        }
+      }, 200);
     });
 
     // Party typeahead (if shown)
@@ -555,12 +595,37 @@ export async function init(el: HTMLElement): Promise<void> {
     const partyDrop = row.querySelector<HTMLElement>('.vf-party-drop');
     if (partyIn && partyDrop) {
       let partyTimer: ReturnType<typeof setTimeout>;
+      let partyRows: LookupRow[] = [];
+      let partyPicked = false;
       partyIn.addEventListener('input', () => {
         clearTimeout(partyTimer);
-        partyTimer = setTimeout(() => fetchPartyDrop(line, partyIn, partyDrop, partyIn.value.trim()), 280);
+        partyIn.style.borderColor = ''; partyIn.title = '';
+        partyTimer = setTimeout(() => { void fetchPartyDrop(line, partyIn, partyDrop, partyIn.value.trim(), () => partyPicked = true, r => partyRows = r); }, 280);
       });
-      partyIn.addEventListener('focus', () => fetchPartyDrop(line, partyIn, partyDrop, partyIn.value.trim()));
-      partyIn.addEventListener('blur',  () => { setTimeout(() => { partyDrop.hidden = true; }, 200); });
+      partyIn.addEventListener('focus', () => void fetchPartyDrop(line, partyIn, partyDrop, partyIn.value.trim(), () => partyPicked = true, r => partyRows = r));
+      partyIn.addEventListener('blur',  () => {
+        setTimeout(() => {
+          partyDrop.hidden = true;
+          if (partyPicked) { partyPicked = false; return; }
+          const term = partyIn.value.trim();
+          if (!term || term === line.party_code) return;
+          const lc = term.toLowerCase();
+          const match = partyRows.find(r => r.value.toLowerCase() === lc || r.label.toLowerCase() === lc);
+          const nameEl = el.querySelector<HTMLElement>(`.vf-party-name[data-uid="${line.uid}"]`);
+          if (match) {
+            line.party_code = match.value; line.party_name = match.label;
+            partyIn.value = line.party_code;
+            partyIn.style.borderColor = ''; partyIn.title = '';
+            if (nameEl) nameEl.textContent = line.party_name;
+          } else {
+            line.party_code = ''; line.party_name = '';
+            partyIn.value = '';
+            partyIn.style.borderColor = '#DC2626';
+            partyIn.title = 'No matching party — search again and select one from the dropdown list';
+            if (nameEl) nameEl.textContent = '';
+          }
+        }, 200);
+      });
     }
 
     // Line description
@@ -599,7 +664,19 @@ export async function init(el: HTMLElement): Promise<void> {
       showCcDrop(line, ccIn, ccDrop, ccIn.value.toLowerCase());
     });
     ccIn.addEventListener('focus', () => showCcDrop(line, ccIn, ccDrop, ccIn.value.trim().toLowerCase()));
-    ccIn.addEventListener('blur',  () => { setTimeout(() => { ccDrop.hidden = true; }, 200); });
+    ccIn.addEventListener('blur',  () => {
+      setTimeout(() => {
+        ccDrop.hidden = true;
+        const code = ccIn.value.trim();
+        if (!code) { ccIn.style.borderColor = ''; ccIn.title = ''; return; }
+        const match = ccRows.find(c => c.code.toUpperCase() === code);
+        if (match) { ccIn.style.borderColor = ''; ccIn.title = ''; }
+        else {
+          ccIn.style.borderColor = '#DC2626';
+          ccIn.title = 'No matching cost centre — select one from the list, or clear this field';
+        }
+      }, 200);
+    });
 
     // Delete row
     row.querySelector<HTMLButtonElement>('.vf-del')?.addEventListener('click', () => {
@@ -613,10 +690,12 @@ export async function init(el: HTMLElement): Promise<void> {
   // ── Account typeahead ──────────────────────────────────────────────────────
 
   async function fetchAcctDrop(
-    line: LineState, input: HTMLInputElement, drop: HTMLElement, term: string
+    line: LineState, input: HTMLInputElement, drop: HTMLElement, term: string,
+    onPick: () => void, onRows: (rows: LookupRow[]) => void
   ): Promise<void> {
     try {
       const result = await lookupData('accounts', term);
+      onRows(result.rows);
       if (!result.rows.length) { drop.hidden = true; return; }
       drop.innerHTML = result.rows.map(r => {
         const req   = r.row['requires_party'] as boolean;
@@ -635,6 +714,7 @@ export async function init(el: HTMLElement): Promise<void> {
         item.addEventListener('mouseenter', () => item.style.background = 'var(--border)');
         item.addEventListener('mouseleave', () => item.style.background = '');
         item.addEventListener('mousedown', () => {
+          onPick();
           const prevReq       = line.requires_party;
           line.account_no     = item.dataset['v']!;
           line.account_name   = item.dataset['l']!;
@@ -642,6 +722,7 @@ export async function init(el: HTMLElement): Promise<void> {
           line.party_type     = item.dataset['pt'] ?? '';
           if (!line.requires_party) { line.party_code = ''; line.party_name = ''; }
           input.value = line.account_no;
+          input.style.borderColor = ''; input.title = '';
           drop.hidden = true;
           if (prevReq !== line.requires_party) {
             renderLines();
@@ -658,11 +739,13 @@ export async function init(el: HTMLElement): Promise<void> {
   // ── Party typeahead ────────────────────────────────────────────────────────
 
   async function fetchPartyDrop(
-    line: LineState, input: HTMLInputElement, drop: HTMLElement, term: string
+    line: LineState, input: HTMLInputElement, drop: HTMLElement, term: string,
+    onPick: () => void, onRows: (rows: LookupRow[]) => void
   ): Promise<void> {
     if (!line.account_no) { drop.hidden = true; return; }
     try {
       const result = await lookupData('parties_by_account', term, `control=eq.${line.account_no}`);
+      onRows(result.rows);
       if (!result.rows.length) { drop.hidden = true; return; }
       drop.innerHTML = result.rows.map(r =>
         `<div class="vf-di" data-v="${escAttr(r.value)}" data-l="${escAttr(r.label)}"
@@ -677,9 +760,11 @@ export async function init(el: HTMLElement): Promise<void> {
         item.addEventListener('mouseenter', () => item.style.background = 'var(--border)');
         item.addEventListener('mouseleave', () => item.style.background = '');
         item.addEventListener('mousedown', () => {
+          onPick();
           line.party_code = item.dataset['v']!;
           line.party_name = item.dataset['l']!;
           input.value = line.party_code;
+          input.style.borderColor = ''; input.title = '';
           drop.hidden = true;
           const nameEl = el.querySelector<HTMLElement>(`.vf-party-name[data-uid="${line.uid}"]`);
           if (nameEl) nameEl.textContent = line.party_name;
@@ -710,6 +795,7 @@ export async function init(el: HTMLElement): Promise<void> {
       item.addEventListener('mousedown', () => {
         line.cost_centre_code = item.dataset['code']!;
         input.value = line.cost_centre_code;
+        input.style.borderColor = ''; input.title = '';
         drop.hidden = true;
       });
     });
@@ -769,7 +855,10 @@ export async function init(el: HTMLElement): Promise<void> {
     if (!ttype) { alert('Please select a transaction type.'); return; }
 
     const validLines = lines.filter(l => l.account_no.trim());
-    if (!validLines.length) { alert('At least one line with an account is required.'); return; }
+    if (!validLines.length) {
+      alert('Add at least one line: search for an account, then select it from the dropdown list (a red box means nothing was selected yet).');
+      return;
+    }
 
     const dr = validLines.reduce((s, l) => s + (l.debit  || 0), 0);
     const cr = validLines.reduce((s, l) => s + (l.credit || 0), 0);

@@ -1,6 +1,7 @@
 /** users.ts — User Management (Administration) */
 
 import { usersList, userCreate, userUpdate, userSetActive, userResetPassword, type UserRow } from '../services/user-mgmt';
+import { lookupData } from '../services/lookup';
 
 const ROLE_OPTIONS: { value: string; label: string }[] = [
   { value: 'viewer',  label: 'viewer — read only' },
@@ -71,6 +72,7 @@ export function init(el: HTMLElement): void {
           <tr>
             <th>Username</th>
             <th>Full Name</th>
+            <th>Department</th>
             <th>Role</th>
             <th>Status</th>
             <th>Last Login</th>
@@ -78,7 +80,7 @@ export function init(el: HTMLElement): void {
           </tr>
         </thead>
         <tbody id="um-body">
-          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Loading…</td></tr>
+          <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Loading…</td></tr>
         </tbody>
       </table>
     </div>
@@ -89,15 +91,18 @@ export function init(el: HTMLElement): void {
   const modalRoot = el.querySelector<HTMLElement>('#um-modal-root')!;
 
   let rows: UserRow[] = [];
+  let departments: { value: string; label: string }[] = [];
 
   async function load(): Promise<void> {
-    body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Loading…</td></tr>`;
+    body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">Loading…</td></tr>`;
     try {
-      rows = await usersList();
+      const [userRows, deptRes] = await Promise.all([usersList(), lookupData('departments')]);
+      rows = userRows;
+      departments = deptRes.rows.map(r => ({ value: r.value, label: r.label }));
       render();
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      body.innerHTML = `<tr><td colspan="6" style="color:red;padding:10px">${msg}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="7" style="color:red;padding:10px">${msg}</td></tr>`;
     }
   }
 
@@ -112,13 +117,14 @@ export function init(el: HTMLElement): void {
 
   function render(): void {
     if (!rows.length) {
-      body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">No users.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px">No users.</td></tr>`;
       return;
     }
     body.innerHTML = rows.map(u => `
       <tr data-username="${u.username}">
         <td>${u.username}</td>
         <td>${u.full_name}</td>
+        <td style="font-size:.85rem;color:var(--muted)">${u.department_name ?? '—'}</td>
         <td><span class="badge badge-role">${u.role}</span></td>
         <td>${u.active
           ? `<span class="badge badge-approved">active</span>`
@@ -194,6 +200,13 @@ export function init(el: HTMLElement): void {
                 ${ROLE_OPTIONS.map(r => `<option value="${r.value}" ${existing?.role === r.value ? 'selected' : ''}>${r.label}</option>`).join('')}
               </select>
             </div>
+            <div class="field">
+              <label>Department</label>
+              <select id="um-department">
+                <option value="">— none —</option>
+                ${departments.map(d => `<option value="${d.value}" ${existing?.department_code === d.value ? 'selected' : ''}>${d.label}</option>`).join('')}
+              </select>
+            </div>
             ${!isEdit ? `
             <div class="field">
               <label>Temporary Password</label>
@@ -224,13 +237,14 @@ export function init(el: HTMLElement): void {
       const full_name = (modalRoot.querySelector('#um-fullname') as HTMLInputElement).value.trim();
       const email     = (modalRoot.querySelector('#um-email') as HTMLInputElement).value.trim();
       const role      = (modalRoot.querySelector('#um-role') as HTMLSelectElement).value;
+      const department_code = (modalRoot.querySelector('#um-department') as HTMLSelectElement).value;
 
       try {
         if (isEdit) {
-          await userUpdate({ username, full_name, email: email || undefined, role });
+          await userUpdate({ username, full_name, email: email || undefined, role, department_code: department_code || undefined });
         } else {
           const temp_password = (modalRoot.querySelector('#um-temp-pw') as HTMLInputElement).value;
-          await userCreate({ username, full_name, email: email || undefined, role, temp_password });
+          await userCreate({ username, full_name, email: email || undefined, role, temp_password, department_code: department_code || undefined });
         }
         closeModal();
         await load();

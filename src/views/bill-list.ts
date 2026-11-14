@@ -1,25 +1,39 @@
 /**
- * bill-list.ts — Sale Bill List / Purchase Bill List.
- * Shared implementation, exported as initSaleBillList / initPurchaseBillList.
+ * bill-list.ts — Sale Bill List / Purchase Bill List / Sales Return List /
+ * Purchase Return List. Shared implementation, exported as
+ * initSaleBillList / initPurchaseBillList / initSalesReturnList /
+ * initPurchaseReturnList.
+ *
+ * SR/PR lists skip the CSV Import button — returns are low-volume, hand-
+ * entered documents; bulk import wasn't asked for and would need its own
+ * import-config, so it's left out of this pass.
  */
 
 import { getSession, roleLevel } from '../lib/session';
-import { billList, billVoid } from '../services/bill';
+import { billList, billVoid, type BillType } from '../services/bill';
 import { toBS, fmt, escHtml, q } from '../lib/ui-helpers';
+import { openImportWizard } from '../lib/import-wizard';
+import { salesBillImportConfig, purchaseBillImportConfig } from '../import-configs/bills';
 
 interface LConfig {
-  p:         string;
-  title:     string;
-  billType:  'SB' | 'PB';
-  formRoute: string;
-  partyCol:  string; // 'Customer' | 'Supplier'
+  p:          string;
+  title:      string;
+  billType:   BillType;
+  formRoute:  string;
+  listRoute:  string;
+  partyCol:   string; // 'Customer' | 'Supplier'
+  importable: boolean;
 }
 
-const SB_CFG: LConfig = { p: 'sbl', title: 'Sale Bill List',     billType: 'SB', formRoute: '#sale-bill-form',     partyCol: 'Customer' };
-const PB_CFG: LConfig = { p: 'pbl', title: 'Purchase Bill List', billType: 'PB', formRoute: '#purchase-bill-form', partyCol: 'Supplier' };
+const SB_CFG: LConfig = { p: 'sbl',  title: 'Sale Bill List',        billType: 'SB', formRoute: '#sale-bill-form',        listRoute: 'sale-bill-list',        partyCol: 'Customer', importable: true };
+const PB_CFG: LConfig = { p: 'pbl',  title: 'Purchase Bill List',    billType: 'PB', formRoute: '#purchase-bill-form',    listRoute: 'purchase-bill-list',    partyCol: 'Supplier', importable: true };
+const SR_CFG: LConfig = { p: 'srl',  title: 'Sales Return List',     billType: 'SR', formRoute: '#sales-return-form',     listRoute: 'sales-return-list',     partyCol: 'Customer', importable: false };
+const PR_CFG: LConfig = { p: 'prl',  title: 'Purchase Return List',  billType: 'PR', formRoute: '#purchase-return-form',  listRoute: 'purchase-return-list',  partyCol: 'Supplier', importable: false };
 
-export const initSaleBillList     = (el: HTMLElement) => buildView(el, SB_CFG);
-export const initPurchaseBillList = (el: HTMLElement) => buildView(el, PB_CFG);
+export const initSaleBillList         = (el: HTMLElement) => buildView(el, SB_CFG);
+export const initPurchaseBillList     = (el: HTMLElement) => buildView(el, PB_CFG);
+export const initSalesReturnList      = (el: HTMLElement) => buildView(el, SR_CFG);
+export const initPurchaseReturnList   = (el: HTMLElement) => buildView(el, PR_CFG);
 
 async function buildView(el: HTMLElement, cfg: LConfig): Promise<void> {
   const { p } = cfg;
@@ -29,7 +43,10 @@ async function buildView(el: HTMLElement, cfg: LConfig): Promise<void> {
   el.innerHTML = `
     <div class="page-header">
       <span class="page-title">${cfg.title}</span>
-      <a href="${cfg.formRoute}" class="btn btn-primary" style="font-size:.85rem">+ New</a>
+      <div style="display:flex;gap:8px">
+        ${cfg.importable ? `<button id="${p}-import" class="btn btn-secondary" style="font-size:.85rem">Import</button>` : ''}
+        <a href="${cfg.formRoute}" class="btn btn-primary" style="font-size:.85rem">+ New</a>
+      </div>
     </div>
 
     <div class="toolbar" style="gap:8px;margin-bottom:12px;display:flex;align-items:center;flex-wrap:wrap">
@@ -68,6 +85,12 @@ async function buildView(el: HTMLElement, cfg: LConfig): Promise<void> {
   `;
 
   q(el, `#${p}-fetch`).addEventListener('click', () => load(el, cfg, canVoid));
+  if (cfg.importable) {
+    q(el, `#${p}-import`).addEventListener('click', () => openImportWizard(
+      cfg.billType === 'SB' ? salesBillImportConfig : purchaseBillImportConfig,
+      () => load(el, cfg, canVoid),
+    ));
+  }
 
   await load(el, cfg, canVoid);
 }

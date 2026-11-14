@@ -222,8 +222,71 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Search box + expand/collapse-all row, sits between the header and the tree. */
+.sidebar-search-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.sidebar-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255,255,255,.07);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #A8A29E;
+  transition: border-color .1s, background .1s;
+}
+.sidebar-search:focus-within { border-color: var(--amber); background: rgba(255,255,255,.1); }
+.sidebar-search svg { flex-shrink: 0; }
+.sidebar-search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #fff;
+  font-size: 0.8rem;
+}
+.sidebar-search input::placeholder { color: #78716C; }
+.sidebar-tree-controls { display: flex; gap: 2px; flex-shrink: 0; }
+.sidebar-tree-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #A8A29E;
+  cursor: pointer;
+  transition: background .1s, color .1s;
+}
+.sidebar-tree-btn:hover { background: rgba(255,255,255,.09); color: #fff; }
+/* Shared BS/AD dual-date display — used wherever a Nepali date needs its
+   English equivalent alongside it (VAT reports and anywhere else a
+   Nepali-date-first reading matters). Keep this the one definition so every
+   screen shows dual dates the same way. */
+.date-bs { font-weight: 600; }
+.date-ad { color: var(--muted); font-size: .82em; margin-left: 4px; }
+
+.sidebar-no-results {
+  padding: 14px 16px;
+  font-size: 0.78rem;
+  color: #78716C;
+  text-align: center;
+}
 .sidebar-nav   { flex: 1; overflow-y: auto; padding: 8px 0; }
 .sidebar-group { margin-bottom: 2px; }
+/* Thin visual divider between groups (not before the first) — pure CSS,
+   nothing for support staff to configure. */
+.sidebar-group-divided { border-top: 1px solid rgba(255,255,255,.08); margin-top: 6px; padding-top: 6px; }
 .sidebar-version { font-size: 0.65rem; font-weight: 400; opacity: .5; }
 .sidebar-group-toggle {
   font-size: 0.7rem;
@@ -240,6 +303,8 @@ body {
   transition: background .1s, color .1s;
   border-radius: 4px;
 }
+.sidebar-group-label { display: flex; align-items: center; gap: 8px; }
+.sidebar-group-icon  { flex-shrink: 0; opacity: .8; }
 .sidebar-group-toggle:hover { color: #fff; background: rgba(255,255,255,.07); }
 .sidebar-chevron {
   font-size: 0.75rem;
@@ -260,6 +325,22 @@ body {
 }
 .sidebar-link:hover  { background: rgba(255,255,255,.06); color: #fff; }
 .sidebar-link.active { background: var(--amber); color: #fff; font-weight: 600; }
+.sidebar-home-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px 8px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #D6D3D1;
+  text-decoration: none;
+  transition: background .1s, color .1s;
+}
+.sidebar-home-link:hover  { background: rgba(255,255,255,.07); color: #fff; }
+.sidebar-home-link.active { background: var(--amber); color: #fff; }
+.sidebar-home-link .sidebar-group-icon { opacity: .9; }
 .sidebar-footer {
   padding: 12px 16px;
   border-top: 1px solid rgba(255,255,255,.08);
@@ -371,6 +452,26 @@ body {
 .lookup-item:last-child  { border-bottom: none; }
 .lookup-item:hover,
 .lookup-item.focus       { background: color-mix(in srgb, var(--amber) 8%, transparent); }
+
+/* ── Dashboard KPI cards ──────────────────────────────────────────────────── */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 900px;
+  margin-bottom: 28px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 18px;
+  text-align: left;
+}
+.kpi-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.kpi-value { font-size: 1.5rem; font-weight: 800; color: var(--text); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.kpi-hint  { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
 
 /* ── BS picker popup ──────────────────────────────────────────────────────── */
 .bsp-popup {

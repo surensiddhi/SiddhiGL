@@ -1,11 +1,14 @@
 /**
- * services/bill.ts — Sales Bill (SB) / Purchase Bill (PB) service.
- * Backed by bill_head / bill_detail + the auto-generated tran_head/tran_detail entry.
- * See bill_save() in the DB for the full posting logic.
+ * services/bill.ts — Sales Bill (SB) / Purchase Bill (PB) / Sales Return (SR) /
+ * Purchase Return (PR) service. Backed by bill_head / bill_detail + the
+ * auto-generated tran_head/tran_detail entry. See bill_save() in the DB for
+ * the full posting logic (SR reverses SB's posting, PR reverses PB's).
  */
 
 import { rpc } from '../lib/rpc';
 import { ctx } from '../lib/session';
+
+export type BillType = 'SB' | 'PB' | 'SR' | 'PR';
 
 export interface BillLinePayload {
   item_code?:        string | null;
@@ -21,7 +24,7 @@ export interface BillLinePayload {
 }
 
 export interface BillSavePayload {
-  bill_type:        'SB' | 'PB';
+  bill_type:        BillType;
   bill_date:        string;
   bill_date_nep?:   string;
   party_type?:       string | null;
@@ -49,7 +52,7 @@ export interface BillListRow {
 
 export interface BillHead {
   id:               number;
-  bill_type:        'SB' | 'PB';
+  bill_type:        BillType;
   bill_no:          string;
   bill_date:        string;
   bill_date_nep:    string | null;
@@ -76,6 +79,7 @@ export interface BillLine {
   taxable:           boolean;
   account_no:        string;
   cost_centre_code:  string | null;
+  hs_code:           string | null;   // copied from the item when the bill was saved
 }
 
 export function billSave(payload: BillSavePayload): Promise<{ id: number; bill_no: string }[]> {
@@ -84,7 +88,7 @@ export function billSave(payload: BillSavePayload): Promise<{ id: number; bill_n
 }
 
 export function billList(
-  billType: 'SB' | 'PB', from?: string, to?: string, status?: string
+  billType: BillType, from?: string, to?: string, status?: string
 ): Promise<BillListRow[]> {
   return rpc('bill_list', {
     ...ctx(), p_bill_type: billType, p_from: from ?? null, p_to: to ?? null, p_status: status ?? null,
