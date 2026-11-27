@@ -227,7 +227,7 @@ function renderCompanyStep(el: HTMLElement): void {
       </div>
       <div class="field">
         <label>Fiscal year start (Nep) <span style="color:red">*</span></label>
-        <input id="sw-cc-fy" type="text" required placeholder="YYYY/MM/DD" value="${escAttr(c.fiscal_year_start ?? '')}" />
+        <input id="sw-cc-fy" data-bs-for="" data-bs-sep="/" type="text" required placeholder="YYYY/MM/DD" value="${escAttr(c.fiscal_year_start ?? '')}" />
       </div>
     </div>
     <div class="form-grid" style="margin-bottom:14px">

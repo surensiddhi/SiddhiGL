@@ -225,7 +225,7 @@ export async function init(el: HTMLElement): Promise<void> {
 
         <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:14px">
           <div id="is-lc-expiry-field" class="field" style="flex:0 0 180px">
-            <label>LC Expiry Date</label><input id="is-lc-expiry" type="date" ${dis} />
+            <label>LC Expiry Date</label><input id="is-lc-expiry" type="date" data-ad-only ${dis} />
           </div>
           <div class="field" style="flex:1 1 240px">
             <label>Goods Description</label><input id="is-goods-desc" type="text" ${dis} />

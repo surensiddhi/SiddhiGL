@@ -146,7 +146,7 @@ export function init(el: HTMLElement): void {
         </select>
 
         <label>As of (Nep)</label>
-        <input id="ar-nep" type="text" value="${isoToNep(today)}" placeholder="YYYY-MM-DD">
+        <input id="ar-nep" data-bs-for="ar-eng" type="text" value="${isoToNep(today)}" placeholder="YYYY-MM-DD">
 
         <label>As of (Eng)</label>
         <input id="ar-eng" type="date" value="${today}">

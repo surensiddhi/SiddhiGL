@@ -58,6 +58,7 @@ const FORM_ROUTE: Record<string, string> = {
   vOpenStock:    'opening-stock',
   vStockAdj:     'stock-adjustment',
   rptStockBal:   'stock-balance',
+  rptItemLedger: 'item-ledger',
   rptExpiry:     'expiry-report',
   vImportForm:   'import-shipment-form',
   vImportList:   'import-shipment-list',

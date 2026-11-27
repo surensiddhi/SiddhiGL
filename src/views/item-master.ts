@@ -98,11 +98,12 @@ export async function init(el: HTMLElement): Promise<void> {
               <th style="text-align:center">VAT</th>
               <th style="text-align:center">Tracking</th>
               <th style="text-align:center">Status</th>
+              <th style="text-align:center">In / Out</th>
               ${_canEdit ? `<th style="text-align:right;padding-right:12px">Actions</th>` : ''}
             </tr>
           </thead>
           <tbody id="im-body">
-            <tr><td colspan="13" class="loading-msg">Loading…</td></tr>
+            <tr><td colspan="14" class="loading-msg">Loading…</td></tr>
           </tbody>
         </table>
       </div>
@@ -284,8 +285,8 @@ function renderTable(el: HTMLElement): void {
   const body = el.querySelector<HTMLElement>('#im-body')!;
   const rows = filtered();
 
-  if (!_rows.length) { body.innerHTML = `<tr><td colspan="13" class="loading-msg">No items found</td></tr>`; return; }
-  if (!rows.length)  { body.innerHTML = `<tr><td colspan="13" class="loading-msg">No records match the filter</td></tr>`; return; }
+  if (!_rows.length) { body.innerHTML = `<tr><td colspan="14" class="loading-msg">No items found</td></tr>`; return; }
+  if (!rows.length)  { body.innerHTML = `<tr><td colspan="14" class="loading-msg">No records match the filter</td></tr>`; return; }
 
   body.innerHTML = rows.map(r => `
     <tr style="${!r.active ? 'opacity:.55' : ''}">
@@ -303,6 +304,11 @@ function renderTable(el: HTMLElement): void {
       <td style="text-align:center">
         ${r.active ? `<span class="badge badge-approved">active</span>` : `<span class="badge badge-pending">inactive</span>`}
       </td>
+      <td style="text-align:center">
+        ${r.tracking_mode === 'QTY'
+          ? `<button class="im-inout btn btn-secondary" data-code="${escAttr(r.item_code)}" title="Open Item Ledger (stock in / out with running balance)" style="font-size:.75rem;padding:3px 8px">In / Out</button>`
+          : '—'}
+      </td>
       ${_canEdit ? `
       <td style="text-align:right;white-space:nowrap;padding-right:8px">
         <button class="im-edit btn btn-secondary" data-code="${escAttr(r.item_code)}" style="font-size:.75rem;padding:3px 8px;margin-right:4px">Edit</button>
@@ -312,6 +318,8 @@ function renderTable(el: HTMLElement): void {
     </tr>
   `).join('');
 
+  body.querySelectorAll<HTMLElement>('.im-inout').forEach(btn =>
+    btn.addEventListener('click', () => { window.location.hash = `#item-ledger?item=${encodeURIComponent(btn.dataset['code']!)}`; }));
   body.querySelectorAll<HTMLElement>('.im-edit').forEach(btn =>
     btn.addEventListener('click', () => openPanel(el, btn.dataset['code']!)));
   body.querySelectorAll<HTMLElement>('.im-toggle').forEach(btn =>

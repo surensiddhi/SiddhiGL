@@ -42,11 +42,11 @@ export async function init(el: HTMLElement): Promise<void> {
 
     <div class="toolbar" style="gap:8px 16px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
       <label style="font-size:.8rem;color:var(--muted)">From (Nep)</label>
-      <input id="bk-from-bs" type="text" placeholder="YYYY-MM-DD" style="width:100px" />
+      <input id="bk-from-bs" data-bs-for="bk-from-ad" type="text" placeholder="YYYY-MM-DD" style="width:100px" />
       <label style="font-size:.8rem;color:var(--muted)">From (Eng)</label>
       <input id="bk-from-ad" type="date" />
       <label style="font-size:.8rem;color:var(--muted)">To (Nep)</label>
-      <input id="bk-to-bs" type="text" placeholder="YYYY-MM-DD" style="width:100px" />
+      <input id="bk-to-bs" data-bs-for="bk-to-ad" type="text" placeholder="YYYY-MM-DD" style="width:100px" />
       <label style="font-size:.8rem;color:var(--muted)">To (Eng)</label>
       <input id="bk-to-ad" type="date" value="${todayIso()}" />
       <button id="bk-fetch" class="btn btn-primary" style="font-size:.85rem">Fetch</button>

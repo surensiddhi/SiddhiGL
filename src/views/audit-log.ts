@@ -162,9 +162,9 @@ export function init(el: HTMLElement): void {
     <div class="card">
       <div id="al-filter">
         <label>From (Nep)</label>
-        <input id="al-from-nep" type="text" value="${isoToNep(fromIso)}" placeholder="YYYY-MM-DD">
+        <input id="al-from-nep" data-bs-for="al-from-eng" type="text" value="${isoToNep(fromIso)}" placeholder="YYYY-MM-DD">
         <label>To (Nep)</label>
-        <input id="al-to-nep" type="text" value="${isoToNep(toIso)}" placeholder="YYYY-MM-DD">
+        <input id="al-to-nep" data-bs-for="al-to-eng" type="text" value="${isoToNep(toIso)}" placeholder="YYYY-MM-DD">
         <label>User</label>
         <input id="al-user" type="text" placeholder="(any)">
 

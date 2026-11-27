@@ -43,7 +43,7 @@ export function init(el: HTMLElement): void {
           </div>
           <div class="field">
             <label>Fiscal year start (Nep) <span style="color:red">*</span></label>
-            <input id="cc-fy-start" type="text" required placeholder="YYYY/MM/DD" />
+            <input id="cc-fy-start" data-bs-for="" data-bs-sep="/" type="text" required placeholder="YYYY/MM/DD" />
           </div>
         </div>
       </div>

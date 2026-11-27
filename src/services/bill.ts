@@ -16,6 +16,7 @@ export interface BillLinePayload {
   qty:                number;
   rate:               number;
   amount:             number;
+  discount_amount?:   number;          // Purchase Bill / Return only: discount from the supplier bill
   taxable:            boolean;
   account_no:         string;
   cost_centre_code?:  string | null;
@@ -67,6 +68,9 @@ export interface BillHead {
   narration:        string | null;
   footer_note:      string | null;
   status:           'posted' | 'voided';
+  gross_amount?:       number | null;
+  discount_amount?:    number | null;
+  non_taxable_amount?: number | null;
 }
 
 export interface BillLine {
@@ -80,6 +84,9 @@ export interface BillLine {
   account_no:        string;
   cost_centre_code:  string | null;
   hs_code:           string | null;   // copied from the item when the bill was saved
+  discount_amount:   number | null;
+  item_name:         string | null;
+  unit:              string | null;
 }
 
 export function billSave(payload: BillSavePayload): Promise<{ id: number; bill_no: string }[]> {

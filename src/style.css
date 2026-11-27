@@ -475,13 +475,76 @@ body {
 
 /* ── BS picker popup ──────────────────────────────────────────────────────── */
 .bsp-popup {
+  position: fixed;
+  z-index: 9000;
+  width: 272px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgba(0,0,0,.15);
-  padding: 12px;
+  padding: 10px;
   font-size: 0.875rem;
+  color: var(--text);
 }
+.bsp-sel {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.bsp-title { display: flex; gap: 4px; }
+.bsp-day.today { box-shadow: inset 0 0 0 1px var(--amber); }
+.bsp-foot { display: flex; justify-content: center; margin-top: 6px; }
+.bsp-today {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 2px 12px;
+  font-size: 0.78rem;
+  cursor: pointer;
+  color: var(--text);
+}
+.bsp-today:hover { background: var(--bg); }
+
+/* ── Shared BS date field (components/bs-picker.ts) ───────────────────────── */
+.bsd-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.field .bsd-wrap:not(.bsd-pair), td .bsd-wrap:not(.bsd-pair) { display: flex; width: 100%; }
+.bsd-box { position: relative; display: flex; flex: 1 1 auto; min-width: 0; }
+.bsd-box .bsd-bs { width: 100%; min-width: 104px; padding-right: 28px; }
+.bsd-pair input { padding-right: 26px; }
+.bsd-btn {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.bsd-btn:hover:not(:disabled) { background: var(--bg); color: var(--amber); }
+.bsd-btn:disabled { opacity: .35; cursor: default; }
+.bsd-ad { font-size: 0.7rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+td .bsd-ad { display: none; }          /* tables: AD date shown as a tooltip instead */
+.bsd-invalid { border-color: var(--red) !important; box-shadow: 0 0 0 2px color-mix(in srgb, var(--red) 20%, transparent) !important; }
 .bsp-header {
   display: flex;
   align-items: center;
@@ -530,3 +593,36 @@ body {
 }
 .bsp-day:hover   { background: var(--bg); }
 .bsp-day.selected { background: var(--amber); color: #fff; font-weight: 600; }
+
+/* ── Hide / show main menu ────────────────────────────────────────────────── */
+#sidebar { transition: margin-left .18s ease; }
+#app-shell.menu-hidden #sidebar { margin-left: calc(-1 * var(--sidebar-w)); overflow: hidden; }
+#app-shell.menu-hidden #content { padding-left: 52px; }
+.menu-toggle {
+  position: fixed;
+  top: 10px;
+  left: calc(var(--sidebar-w) - 38px);
+  z-index: 500;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #A8A29E;
+  cursor: pointer;
+  transition: left .18s ease, background .15s, color .15s;
+}
+.menu-toggle:hover { background: rgba(255,255,255,.1); color: #fff; }
+#app-shell.menu-hidden .menu-toggle {
+  left: 10px;
+  background: var(--text);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+#app-shell.menu-hidden .menu-toggle:hover { background: var(--amber); }
+@media print {
+  .menu-toggle, .bsd-btn { display: none !important; }
+}

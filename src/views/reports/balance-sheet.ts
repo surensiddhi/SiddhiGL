@@ -159,7 +159,7 @@ export function init(el: HTMLElement): void {
     <div class="card">
       <div id="bs-filter">
         <label>As of (Nep)</label>
-        <input id="bs-nep" type="text" value="${todayNep}" placeholder="YYYY-MM-DD">
+        <input id="bs-nep" data-bs-for="bs-eng" type="text" value="${todayNep}" placeholder="YYYY-MM-DD">
         <label>As of (Eng)</label>
         <input id="bs-eng" type="date" value="${today}">
 

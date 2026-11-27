@@ -161,9 +161,9 @@ export function init(el: HTMLElement): void {
     <div class="card">
       <div id="pl-filter">
         <label>From (Nep)</label>
-        <input id="pl-from-nep" type="text" value="${isoToNep(fromIso)}" placeholder="YYYY-MM-DD">
+        <input id="pl-from-nep" data-bs-for="pl-from-eng" type="text" value="${isoToNep(fromIso)}" placeholder="YYYY-MM-DD">
         <label>To (Nep)</label>
-        <input id="pl-to-nep" type="text" value="${isoToNep(toIso)}" placeholder="YYYY-MM-DD">
+        <input id="pl-to-nep" data-bs-for="pl-to-eng" type="text" value="${isoToNep(toIso)}" placeholder="YYYY-MM-DD">
 
         <label>From (Eng)</label>
         <input id="pl-from-eng" type="date" value="${fromIso}">

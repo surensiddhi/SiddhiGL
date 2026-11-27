@@ -76,12 +76,12 @@ export function init(el: HTMLElement): void {
                   align-items:center;margin-bottom:12px;font-size:.875rem">
 
         <label style="font-weight:700;color:var(--text);white-space:nowrap">From (Nep)</label>
-        <input id="tb-from-bs" type="text" placeholder="YYYY-MM-DD"
+        <input id="tb-from-bs" data-bs-for="tb-from-ad" type="text" placeholder="YYYY-MM-DD"
           style="border:1px solid var(--border);border-radius:5px;padding:5px 10px;
                  font-size:.875rem;background:var(--surface);color:var(--text);width:100%;box-sizing:border-box" />
 
         <label style="font-weight:700;color:var(--text);white-space:nowrap">To (Nep)</label>
-        <input id="tb-to-bs" type="text" placeholder="YYYY-MM-DD"
+        <input id="tb-to-bs" data-bs-for="tb-to-ad" type="text" placeholder="YYYY-MM-DD"
           style="border:1px solid var(--border);border-radius:5px;padding:5px 10px;
                  font-size:.875rem;background:var(--surface);color:var(--text);width:100%;box-sizing:border-box" />
 

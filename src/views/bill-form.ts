@@ -84,6 +84,15 @@
  * the Grand Total matches it. bill_save() already takes the line amount as
  * the truth for the ledger, payable and stock value — no database change.
  * Sales side is untouched (price levels, VIP and rate approval).
+ *
+ * 24 Nov 2026 — purchase discount (Purchase Bill / Purchase Return only):
+ * cost price = AFTER discount. Each line has a Discount box (amount, or "10%")
+ * copied from the supplier bill; a "Bill discount" box under the totals takes a
+ * whole-bill discount and spreads it over the lines by their net amount (the
+ * last line takes the paisa left over). bill_save() posts the net amount to the
+ * purchase account, payable and stock (stock rate = net ÷ qty) and keeps gross
+ * and discount on the line for report 105. Items not stocked as BOX/CARTON get
+ * an optional "packs × per pack" helper that only fills in the Qty.
  */
 
 import { rpc }         from '../lib/rpc';
@@ -173,7 +182,17 @@ interface Line {
   cost_centre_code:  string;
   batch_no:          string;
   expiry_date:       string;
+  // purchase side (24 Nov 2026)
+  disc:              number;    // line discount from the supplier bill (amount)
+  disc_txt:          string;    // as typed: "50" or "10%" (a % follows the amount)
+  unit:              string;    // item unit from Item Master (for the pack helper)
+  pk_n:              number;    // pack helper: number of packs/boxes (screen only)
+  pk_size:           number;    // pack helper: units in each pack (screen only)
 }
+
+/** Units that are already a box — Qty means boxes, so no pack helper. */
+const BOX_UNITS = ['BOX', 'BOXES', 'CARTON', 'CARTOON', 'CTN'];
+const isBoxUnit = (u: string): boolean => BOX_UNITS.includes((u || '').trim().toUpperCase());
 
 /** The price of each piece for this quantity: the highest "this many or more"
  *  level the quantity reaches, otherwise the item's own price. */
@@ -191,6 +210,7 @@ const makeLine = (): Line => ({
   vip_pct: 0, first_break: 0, second_break: 0, item_locked: false, account_missing: false,
   tracking_mode: '', description: '', qty: 1, rate: 0, amount: 0,
   taxable: true, account_no: '', account_name: '', cost_centre_code: '', batch_no: '', expiry_date: '',
+  disc: 0, disc_txt: '', unit: '', pk_n: 0, pk_size: 0,
 });
 
 async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
@@ -257,7 +277,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
         </div>
 
         <label style="${LBL}">Date BS</label>
-        <input id="${p}-date-nep" type="text" value="${toBS(todayIso())}" placeholder="YYYY-MM-DD" />
+        <input id="${p}-date-nep" data-bs-for="${p}-date" type="text" value="${toBS(todayIso())}" placeholder="YYYY-MM-DD" />
 
         <label id="${p}-party-lbl" style="${LBL}">${cfg.partyLabel} <span style="color:red">*</span></label>
         <div id="${p}-party-wrap" hidden style="position:relative">
@@ -276,31 +296,36 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
 
       </div>
 
-      <div class="field" style="margin-bottom:20px">
-        <label style="${LBL}">Narration</label>
-        <input id="${p}-narration" type="text" placeholder="Enter narration / description" style="margin-top:6px" />
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <label for="${p}-narration" style="${LBL};min-width:80px">Narration</label>
+        <input id="${p}-narration" type="text" placeholder="Enter narration / description" style="flex:1" />
       </div>
 
       <div id="${p}-lines-wrap" style="overflow-x:auto;margin-bottom:0;position:relative"></div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;
-                  padding:8px 0;margin-bottom:20px;border-top:1px solid var(--border)">
+      <!-- Add Line | (purchase) Bill discount + Supplier bill total | Totals — one row (24 Nov 2026) -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;
+                  padding:6px 0;margin-bottom:8px;border-top:1px solid var(--border)">
         <button id="${p}-add-line" class="btn btn-secondary" style="font-size:.85rem">+ Add Line</button>
+        ${!cfg.isSalesSide ? `
+        <div style="display:grid;grid-template-columns:auto 130px auto;gap:6px 8px;align-items:center;margin-left:auto">
+          <label for="${p}-bill-disc" style="${LBL};text-align:right">Bill discount</label>
+          <input id="${p}-bill-disc" type="text" inputmode="decimal" placeholder="amount or 10%"
+            title="A discount given on the whole supplier bill. It is shared over the lines by their amount."
+            style="width:130px;text-align:right;font-family:monospace" />
+          <div id="${p}-bill-disc-info" style="font-size:.75rem;min-width:140px;color:var(--muted)"></div>
+          <label for="${p}-sup-total" style="${LBL};text-align:right">Supplier bill total</label>
+          <input id="${p}-sup-total" type="number" min="0" step="any" placeholder="optional"
+            style="width:130px;text-align:right;font-family:monospace" />
+          <div id="${p}-sup-check" style="font-size:.75rem;min-width:140px"></div>
+        </div>` : ''}
         <div id="${p}-totals" style="font-family:monospace;font-size:.9rem;text-align:right;line-height:1.6"></div>
       </div>
 
-      ${!cfg.isSalesSide ? `
-      <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:-12px 0 20px">
-        <label for="${p}-sup-total" style="${LBL}">Supplier bill total</label>
-        <input id="${p}-sup-total" type="number" min="0" step="any" placeholder="optional"
-          style="width:150px;text-align:right;font-family:monospace" />
-        <div id="${p}-sup-check" style="font-size:.8rem;min-width:170px"></div>
-      </div>` : ''}
-
-      <div class="field" style="margin-bottom:24px">
-        <label style="${LBL}">Footer Note</label>
-        <textarea id="${p}-footer-note" rows="2" placeholder="Prepared by / remarks"
-          style="resize:vertical;width:100%;box-sizing:border-box;margin-top:6px;
+      <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:14px">
+        <label for="${p}-footer-note" style="${LBL};min-width:80px;padding-top:7px">Footer Note</label>
+        <textarea id="${p}-footer-note" rows="1" placeholder="Prepared by / remarks"
+          style="resize:vertical;flex:1;box-sizing:border-box;
                  border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:.875rem;
                  background:var(--surface);color:var(--text)"></textarea>
       </div>
@@ -370,10 +395,66 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
     return Math.min(Math.max(l.vip_pct + vipL2Adj, 0), 100);
   }
 
-  /** VIP discount on a line — the same rule bill_save() applies. */
+  /** Discount on a line.
+   *  Sales side: the VIP discount — the same rule bill_save() applies.
+   *  Purchase side: the line's own discount plus its share of the bill discount. */
   function lineDisc(l: Line): number {
+    if (!cfg.isSalesSide) return money(ownDisc(l) + (billShare.get(l.uid) ?? 0));
     const pct = lineVipPct(l);
     return pct > 0 ? money((l.amount || 0) * pct / 100) : 0;
+  }
+
+  // ── Purchase discount (24 Nov 2026) ──
+  /** "50" → 50; "10%" → 10% of base. null = blank or not a number. */
+  function parseDisc(txt: string, base: number): number | null {
+    const s = (txt || '').trim().replace(/,/g, '');
+    if (s === '') return null;
+    if (s.endsWith('%')) {
+      const pct = parseFloat(s.slice(0, -1));
+      return isFinite(pct) ? money(base * pct / 100) : null;
+    }
+    const n = parseFloat(s);
+    return isFinite(n) ? money(n) : null;
+  }
+  /** The line's own discount, never below 0 or above its amount. */
+  const ownDisc = (l: Line): number => Math.min(Math.max(l.disc || 0, 0), Math.max(l.amount || 0, 0));
+
+  /** Bill discount share of each line (uid → amount), by net amount after
+   *  the line's own discount; the last line takes the paisa left over. */
+  let billShare = new Map<number, number>();
+  let billDiscTotal = 0;
+  function billDiscBase(ls: Line[]): number {
+    return money(ls.reduce((s, l) => s + Math.max((l.amount || 0) - ownDisc(l), 0), 0));
+  }
+  function refreshBillShare(ls: Line[]): void {
+    billShare = new Map();
+    billDiscTotal = 0;
+    if (cfg.isSalesSide) return;
+    const txt = el.querySelector<HTMLInputElement>(`#${p}-bill-disc`)?.value ?? '';
+    const base = billDiscBase(ls);
+    const total = parseDisc(txt, base) ?? 0;
+    if (total <= 0 || base <= 0) return;
+    billDiscTotal = total;
+    const parts = ls.filter(l => (l.amount || 0) - ownDisc(l) > 0);
+    let left = total;
+    parts.forEach((l, i) => {
+      const net = (l.amount || 0) - ownDisc(l);
+      const share = i === parts.length - 1 ? money(left) : money(total * net / base);
+      billShare.set(l.uid, share);
+      left = money(left - share);
+    });
+  }
+
+  /** Purchase line: "Net 1,800.00 · 75.00 / PKT" under the discount box. */
+  function pDiscNote(l: Line): string {
+    const d = lineDisc(l);
+    if (!(l.amount > 0)) return '';
+    const net = money(l.amount - d);
+    const uq = unitQty(l);
+    const per = uq > 0 ? Math.round(net / uq * 100) / 100 : 0;
+    const share = billShare.get(l.uid) ?? 0;
+    return `${share > 0 ? `+${fmt(share)} bill disc.<br/>` : ''}Net ${fmt(net)}` +
+      (l.qty > 0 ? `<br/>${fmt(per)} / ${escHtml(l.unit || 'unit')}` : '');
   }
 
   /** Price List rate for this line's quantity, or 0 when there is none to compare
@@ -681,6 +762,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
   });
 
   el.querySelector<HTMLInputElement>(`#${p}-sup-total`)?.addEventListener('input', () => updateTotals());
+  el.querySelector<HTMLInputElement>(`#${p}-bill-disc`)?.addEventListener('input', () => updateTotals());
   q(el, `#${p}-save`).addEventListener('click', handleSave);
   q(el, `#${p}-print`).addEventListener('click', printInvoice);
   q(el, `#${p}-new`).addEventListener('click', () => {
@@ -691,42 +773,95 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
 
   function renderLines(): void {
     const wrap = q<HTMLElement>(el, `#${p}-lines-wrap`);
-    wrap.innerHTML = `
-      <table class="data-table" style="min-width:${showBatch ? 1310 : (cfg.isSalesSide ? 1175 : 1090)}px;table-layout:fixed">
-        <colgroup>
-          <col style="width:320px"><col style="width:130px"><col style="width:65px">
-          <col style="width:95px"><col style="width:105px">${cfg.isSalesSide ? '<col style="width:85px">' : ''}<col style="width:55px">
-          <col style="width:130px"><col style="width:100px">
-          ${showBatch ? `<col style="width:110px"><col style="width:120px">` : ''}
-          <col style="width:36px">
-        </colgroup>
-        <thead>
-          <tr>
-            <th style="font-size:.85rem;font-weight:700">Item</th>
-            <th style="font-size:.85rem;font-weight:700">Description</th>
-            <th style="text-align:right;font-size:.85rem;font-weight:700">Qty</th>
-            <th style="text-align:right;font-size:.85rem;font-weight:700">Rate<div style="font-weight:400;font-size:.68rem;text-transform:none">${pricesIncludeVat ? 'incl. VAT' : 'before VAT'}</div></th>
-            <th style="text-align:right;font-size:.85rem;font-weight:700">Amount<div style="font-weight:400;font-size:.68rem;text-transform:none">${!cfg.isSalesSide ? 'type bill amount' : pricesIncludeVat ? 'incl. VAT' : 'Qty × Rate'}</div></th>
-            ${cfg.isSalesSide ? `<th style="text-align:right;font-size:.85rem;font-weight:700">Discount<div style="font-weight:400;font-size:.68rem;text-transform:none">VIP</div></th>` : ''}
-            <th style="text-align:center;font-size:.85rem;font-weight:700">VAT</th>
-            <th style="font-size:.85rem;font-weight:700">${cfg.acctColTitle}</th>
-            <th style="font-size:.85rem;font-weight:700">Cost Centre</th>
-            ${showBatch ? `
-            <th style="font-size:.85rem;font-weight:700">Batch No</th>
-            <th style="font-size:.85rem;font-weight:700">Expiry Date</th>` : ''}
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>${lines.map(l => rowHtml(l)).join('')}</tbody>
-      </table>`;
+    const H = 'font-size:.85rem;font-weight:700';
+    const sub = (t: string) => `<div style="font-weight:400;font-size:.68rem;text-transform:none">${t}</div>`;
+    const vatTxt = pricesIncludeVat ? 'incl. VAT' : 'before VAT';
+
+    if (!cfg.isSalesSide) {
+      // Purchase side (24 Nov 2026): Description sits under the Item (second line),
+      // Box helper sits under Qty, Qty/Rate are always per unit, account column last.
+      wrap.innerHTML = `
+        <table class="data-table" style="min-width:${showBatch ? 1180 : 960}px;table-layout:fixed">
+          <colgroup>
+            <col style="width:330px"><col style="width:90px"><col style="width:105px">
+            <col style="width:110px"><col style="width:105px"><col style="width:45px">
+            ${showBatch ? `<col style="width:100px"><col style="width:120px">` : ''}
+            <col style="width:95px"><col style="width:150px"><col style="width:36px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th style="${H}">Item${sub('description below (optional)')}</th>
+              <th style="text-align:right;${H}">Qty${sub('boxes, or units')}</th>
+              <th style="text-align:right;${H}">Rate${sub(`per box / unit, ${vatTxt}`)}</th>
+              <th style="text-align:right;${H}">Amount${sub('type bill amount')}</th>
+              <th style="text-align:right;${H}">Discount${sub('from bill, or 10%')}</th>
+              <th style="text-align:center;${H}">VAT</th>
+              ${showBatch ? `<th style="${H}">Batch No</th><th style="${H}">Expiry Date</th>` : ''}
+              <th style="${H}">Cost Centre</th>
+              <th style="${H}">${cfg.acctColTitle}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>${lines.map(l => rowHtml(l)).join('')}</tbody>
+        </table>`;
+    } else {
+      wrap.innerHTML = `
+        <table class="data-table" style="min-width:1175px;table-layout:fixed">
+          <colgroup>
+            <col style="width:320px"><col style="width:130px"><col style="width:65px">
+            <col style="width:95px"><col style="width:105px"><col style="width:85px"><col style="width:55px">
+            <col style="width:130px"><col style="width:100px">
+            ${showBatch ? `<col style="width:110px"><col style="width:120px">` : ''}
+            <col style="width:36px">
+          </colgroup>
+          <thead>
+            <tr>
+              <th style="${H}">Item</th>
+              <th style="${H}">Description</th>
+              <th style="text-align:right;${H}">Qty</th>
+              <th style="text-align:right;${H}">Rate${sub(vatTxt)}</th>
+              <th style="text-align:right;${H}">Amount${sub(pricesIncludeVat ? 'incl. VAT' : 'Qty × Rate')}</th>
+              <th style="text-align:right;${H}">Discount${sub('VIP')}</th>
+              <th style="text-align:center;${H}">VAT</th>
+              <th style="${H}">${cfg.acctColTitle}</th>
+              <th style="${H}">Cost Centre</th>
+              ${showBatch ? `<th style="${H}">Batch No</th><th style="${H}">Expiry Date</th>` : ''}
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>${lines.map(l => rowHtml(l)).join('')}</tbody>
+        </table>`;
+    }
     lines.forEach(l => wireRow(l));
     if (postReq) lockInputs();
   }
 
+  /** Purchase side box entry (24 Nov 2026): when "Box of" is filled, Qty = boxes
+   *  and Rate = per box. Stock is saved in units: qty × box size, rate ÷ box size. */
+  const boxOn    = (l: Line): boolean => !cfg.isSalesSide && l.pk_size > 0;
+  const unitQty  = (l: Line): number  => boxOn(l) ? Math.round(l.qty * l.pk_size * 1e4) / 1e4 : l.qty;
+  const unitRate = (l: Line): number  => boxOn(l) ? Math.round(l.rate / l.pk_size * 1e6) / 1e6 : l.rate;
+  function qtyUnitTxt(l: Line): string {
+    const u = escHtml(l.unit || 'units');
+    return boxOn(l) ? `box · = ${unitQty(l)} ${u}` : u;
+  }
+  function rateUnitTxt(l: Line): string {
+    return boxOn(l) ? 'per box' : `per ${escHtml(l.unit || 'unit')}`;
+  }
+
   function rowHtml(l: Line): string {
-    return `
-    <tr data-uid="${l.uid}">
-      <td style="padding:6px 8px;vertical-align:top;position:relative">
+    const TD = 'padding:6px 8px;vertical-align:top';
+    const DROP = `hidden style="position:absolute;top:100%;left:0;right:0;z-index:200;
+          background:var(--surface);border:1px solid var(--border);border-radius:5px;
+          box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:200px;overflow-y:auto"`;
+    const showPack = !cfg.isSalesSide && l.item_locked && l.tracking_mode === 'QTY' && !isBoxUnit(l.unit);
+
+    const descInput = (extra: string) => `
+        <input class="${p}-desc" data-uid="${l.uid}" type="text" value="${escHtml(l.description)}"
+          placeholder="description (optional)" ${extra} style="${IN_STYLE}${cfg.isSalesSide ? '' : 'padding:2px 5px;font-size:.7rem;height:22px;margin-top:4px;color:var(--muted)'}" />`;
+
+    const itemCell = `
+      <td style="${TD};position:relative">
         <div style="display:flex;gap:4px;align-items:center">
           <input class="${p}-item-in" data-uid="${l.uid}" type="text"
             value="${l.item_locked ? escHtml(`${l.item_code} — ${l.item_name}`) : escHtml(l.item_code)}"
@@ -738,82 +873,110 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
                         line-height:1;padding:3px 4px;flex-shrink:0">×</button>`
             : ''}
         </div>
-        <div class="${p}-item-drop" data-uid="${l.uid}" hidden style="position:absolute;top:100%;left:0;right:0;z-index:200;
-          background:var(--surface);border:1px solid var(--border);border-radius:5px;
-          box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:200px;overflow-y:auto"></div>
-        ${l.item_locked && l.hs_code
-          ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px;font-family:monospace">HS ${escHtml(l.hs_code)}</div>`
-          : ''}
-        <div class="${p}-novat" data-uid="${l.uid}" ${l.taxable ? 'hidden' : ''}
-          style="font-size:.7rem;color:#B45309;font-weight:600;margin-top:2px">* No VAT item</div>
-      </td>
-      <td style="padding:6px 8px;vertical-align:top">
-        <input class="${p}-desc" data-uid="${l.uid}" type="text" value="${escHtml(l.description)}"
-          placeholder="description" style="${IN_STYLE}" />
-      </td>
-      <td style="padding:6px 8px;vertical-align:top">
+        <div class="${p}-item-drop" data-uid="${l.uid}" ${DROP}></div>
+        ${!cfg.isSalesSide ? descInput('tabindex="-1"') : ''}
+        <div style="display:flex;gap:8px;font-size:.7rem;margin-top:2px">
+          ${l.item_locked && l.hs_code ? `<span style="color:var(--muted);font-family:monospace">HS ${escHtml(l.hs_code)}</span>` : ''}
+          <span class="${p}-novat" data-uid="${l.uid}" ${l.taxable ? 'hidden' : ''} style="color:#B45309;font-weight:600">* No VAT item</span>
+        </div>
+      </td>`;
+
+    const descCell = cfg.isSalesSide ? `<td style="${TD}">${descInput('')}</td>` : '';
+
+    const qtyCell = `
+      <td style="${TD}">
         <input class="${p}-qty" data-uid="${l.uid}" type="number" min="0" step="0.01" value="${l.qty}"
           placeholder="0.00" style="${IN_STYLE}text-align:right;font-family:monospace" />
-      </td>
-      <td style="padding:6px 8px;vertical-align:top">
+        ${showPack ? `
+        <div style="display:flex;align-items:center;gap:3px;margin-top:4px;font-size:.66rem;color:var(--muted)">
+          <span style="white-space:nowrap">Box of</span>
+          <input class="${p}-pack" data-uid="${l.uid}" type="number" min="0" step="any" tabindex="-1"
+            value="${l.pk_size || ''}" placeholder="—"
+            title="Optional. Units in one box (e.g. 12). Then Qty = number of boxes and Rate = per box. Stock is saved in ${escAttr(l.unit || 'units')}."
+            style="${IN_STYLE}padding:2px 5px;font-size:.7rem;height:22px;text-align:right" />
+        </div>` : ''}
+        ${!cfg.isSalesSide && l.item_locked ? `<div class="${p}-qunit" data-uid="${l.uid}" style="font-size:.66rem;color:var(--muted);margin-top:2px;text-align:right;white-space:nowrap">${qtyUnitTxt(l)}</div>` : ''}
+      </td>`;
+
+    const rateCell = `
+      <td style="${TD}">
         <input class="${p}-rate" data-uid="${l.uid}" type="number" min="0" step="${cfg.isSalesSide ? '0.01' : 'any'}" value="${l.rate}"
           placeholder="0.00" style="${IN_STYLE}text-align:right;font-family:monospace" />
         ${cfg.isSalesSide && l.tiers.length
           ? `<div title="Quantity prices from the Price List" style="font-size:.68rem;color:var(--muted);margin-top:2px;text-align:right;white-space:nowrap">${
               escHtml(l.tiers.map(t => `${t.qty}+ @ ${t.price}`).join(', '))}</div>`
           : ''}
+        ${!cfg.isSalesSide && l.item_locked ? `<div class="${p}-runit" data-uid="${l.uid}" style="font-size:.66rem;color:var(--muted);margin-top:2px;text-align:right">${rateUnitTxt(l)}</div>` : ''}
         <div class="${p}-rnote" data-uid="${l.uid}" style="font-size:.66rem;margin-top:2px;text-align:right">${rateNote(l)}</div>
-      </td>
-      <td style="padding:6px 8px;vertical-align:top">
+      </td>`;
+
+    const amtCell = `
+      <td style="${TD}">
         <input class="${p}-amt" data-uid="${l.uid}" type="number" min="0" step="0.01" value="${l.amount.toFixed(2)}"
           style="${IN_STYLE}text-align:right;font-family:monospace" />
-      </td>
-      ${cfg.isSalesSide ? `
-      <td style="padding:6px 8px;vertical-align:top;text-align:right;font-family:monospace;font-size:.82rem">
+      </td>`;
+
+    const discTd = cfg.isSalesSide ? `
+      <td style="${TD};text-align:right;font-family:monospace;font-size:.82rem">
         <div class="${p}-disc" data-uid="${l.uid}" style="padding-top:6px">${discCell(l)}</div>
-      </td>` : ''}
-      <td style="padding:6px 8px;vertical-align:top;text-align:center">
+      </td>` : `
+      <td style="${TD}">
+        <input class="${p}-pdisc" data-uid="${l.uid}" type="text" inputmode="decimal" value="${escAttr(l.disc_txt)}"
+          placeholder="0" title="Discount on this line from the supplier bill: an amount, or a % such as 10%"
+          style="${IN_STYLE}text-align:right;font-family:monospace" />
+        <div class="${p}-pnote" data-uid="${l.uid}" style="font-size:.66rem;color:var(--muted);margin-top:2px;text-align:right;line-height:1.35">${pDiscNote(l)}</div>
+      </td>`;
+
+    const vatCell = `
+      <td style="${TD};text-align:center">
         <input class="${p}-tax" data-uid="${l.uid}" type="checkbox" ${l.taxable ? 'checked' : ''} disabled
           title="Set on the item (Item Master). Cannot be changed on the bill." style="margin-top:8px;cursor:not-allowed" />
-      </td>
-      <td style="padding:6px 8px;vertical-align:top;position:relative">
+      </td>`;
+
+    const acctCell = `
+      <td style="${TD};position:relative">
         <input class="${p}-acct-in" data-uid="${l.uid}" type="text" value="${escHtml(l.account_no)}"
-          placeholder="Type account, then select from the list" ${l.item_locked ? 'readonly' : ''}
+          placeholder="Type account, then select from the list" ${l.item_locked ? 'readonly tabindex="-1"' : ''}
           style="${IN_STYLE}${l.item_locked ? 'background:var(--border);cursor:default' : ''}" />
-        <div class="${p}-acct-drop" data-uid="${l.uid}" hidden style="position:absolute;top:100%;left:0;right:0;z-index:200;
-          background:var(--surface);border:1px solid var(--border);border-radius:5px;
-          box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:200px;overflow-y:auto"></div>
+        <div class="${p}-acct-drop" data-uid="${l.uid}" ${DROP}></div>
         <div class="${p}-acct-name" data-uid="${l.uid}" style="font-size:.7rem;color:var(--muted);margin-top:2px;
           white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escHtml(l.account_name)}</div>
         ${l.account_missing
           ? `<div style="font-size:.68rem;color:#DC2626;margin-top:2px">
                ⚠ No ${cfg.isSalesSide ? 'sales' : 'purchase'} account set for this item — fix in Item Master</div>`
           : ''}
-      </td>
-      <td style="padding:6px 8px;vertical-align:top;position:relative">
+      </td>`;
+
+    const ccCell = `
+      <td style="${TD};position:relative">
         <input class="${p}-cc" data-uid="${l.uid}" type="text" value="${escHtml(l.cost_centre_code)}"
           placeholder="optional" style="${IN_STYLE}" />
-        <div class="${p}-cc-drop" data-uid="${l.uid}" hidden style="position:absolute;top:100%;left:0;right:0;z-index:200;
-          background:var(--surface);border:1px solid var(--border);border-radius:5px;
-          box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:200px;overflow-y:auto"></div>
-      </td>
-      ${showBatch ? `
-      <td style="padding:6px 8px;vertical-align:top">
+        <div class="${p}-cc-drop" data-uid="${l.uid}" ${DROP}></div>
+      </td>`;
+
+    const batchCells = showBatch ? `
+      <td style="${TD}">
         <input class="${p}-batch" data-uid="${l.uid}" type="text" value="${escHtml(l.batch_no)}"
           placeholder="${l.tracking_mode === 'QTY' ? 'optional' : '—'}" ${l.tracking_mode !== 'QTY' ? 'disabled' : ''}
           style="${IN_STYLE}" />
       </td>
-      <td style="padding:6px 8px;vertical-align:top">
-        <input class="${p}-expiry" data-uid="${l.uid}" type="date" value="${escHtml(l.expiry_date)}"
+      <td style="${TD}">
+        <input class="${p}-expiry" data-uid="${l.uid}" type="date" data-ad-only value="${escHtml(l.expiry_date)}"
           ${l.tracking_mode !== 'QTY' ? 'disabled' : ''} style="${IN_STYLE}" />
-      </td>` : ''}
+      </td>` : '';
+
+    const delCell = `
       <td style="padding:6px 4px;vertical-align:top;text-align:center">
         ${lines.length > 1
           ? `<button class="${p}-del" data-uid="${l.uid}" style="background:none;border:none;cursor:pointer;
                color:#EF4444;font-size:1.3rem;line-height:1;padding:3px 5px" title="Remove">×</button>`
           : ''}
-      </td>
-    </tr>`;
+      </td>`;
+
+    const cells = cfg.isSalesSide
+      ? itemCell + descCell + qtyCell + rateCell + amtCell + discTd + vatCell + acctCell + ccCell + batchCells + delCell
+      : itemCell + qtyCell + rateCell + amtCell + discTd + vatCell + batchCells + ccCell + acctCell + delCell;
+    return `<tr data-uid="${l.uid}">${cells}</tr>`;
   }
 
   function wireRow(line: Line): void {
@@ -866,6 +1029,26 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
       updateTotals();
     });
 
+    // Purchase side: line discount (amount or %), and the pack helper that fills Qty.
+    row.querySelector<HTMLInputElement>(`.${p}-pdisc`)?.addEventListener('input', e => {
+      line.disc_txt = (e.target as HTMLInputElement).value;
+      line.disc = parseDisc(line.disc_txt, line.amount || 0) ?? 0;
+      updateTotals();
+    });
+    // Box of N: Qty and Rate stay as typed (boxes, per box); only the meaning changes.
+    const unitTexts = () => {
+      const qu = row.querySelector<HTMLElement>(`.${p}-qunit`);
+      const ru = row.querySelector<HTMLElement>(`.${p}-runit`);
+      if (qu) qu.innerHTML = qtyUnitTxt(line);
+      if (ru) ru.innerHTML = rateUnitTxt(line);
+    };
+    row.querySelector<HTMLInputElement>(`.${p}-pack`)?.addEventListener('input', e => {
+      line.pk_size = parseFloat((e.target as HTMLInputElement).value) || 0;
+      unitTexts();
+      updateTotals();
+    });
+    if (!cfg.isSalesSide) qtyIn.addEventListener('input', unitTexts);
+
     row.querySelector<HTMLInputElement>(`.${p}-desc`)!.addEventListener('input', e => {
       line.description = (e.target as HTMLInputElement).value;
     });
@@ -910,6 +1093,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
     row.querySelector<HTMLButtonElement>(`.${p}-item-clear`)?.addEventListener('click', () => {
       line.item_code = ''; line.item_name = ''; line.hs_code = ''; line.item_locked = false;
       line.tiers = []; line.rate_manual = false; line.amt_typed = false; line.base_rate = 0; line.vip_pct = 0; line.first_break = 0; line.second_break = 0;
+      line.unit = ''; line.pk_n = 0; line.pk_size = 0;
       line.account_missing = false; line.account_no = ''; line.account_name = '';
       line.tracking_mode = ''; line.rate = 0; line.amount = Math.round(line.qty * line.rate * 100) / 100;
       renderLines(); updateTotals();
@@ -950,6 +1134,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
           data-hs="${escAttr(String(r.row['hs_code'] ?? ''))}"
           data-brk="${escAttr(JSON.stringify(r.row['breaks'] ?? []))}"
           data-vip="${escAttr(String(r.row['vip_disc_pct'] ?? 0))}"
+          data-unit="${escAttr(String(r.row['unit'] ?? ''))}"
           style="padding:6px 10px;cursor:pointer;font-size:.82rem;border-bottom:1px solid var(--border);
                  display:flex;gap:8px;align-items:center">
           <span style="font-family:monospace;font-weight:600;flex-shrink:0">${escHtml(r.value)}</span>
@@ -963,6 +1148,8 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
           line.item_code = item.dataset['v']!;
           line.item_name = item.dataset['l']!;
           line.hs_code = item.dataset['hs'] ?? '';
+          line.unit = item.dataset['unit'] ?? '';
+          line.pk_n = 0; line.pk_size = 0;
           line.item_locked = true;
           line.description = line.description || item.dataset['l']!;
           line.taxable = item.dataset['tax'] === 'true';
@@ -1044,7 +1231,12 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
   /** Order: amounts (qty x rate) → total → less discount → VAT on the taxable
    *  lines only. Exempt lines are non-taxable. Same as bill_save(). */
   function calcTotals(ls: Line[]): Totals {
-    const gross      = money(ls.reduce((s, l) => s + (l.amount || 0), 0));
+    if (!cfg.isSalesSide) {
+      // a "10%" line discount follows the line amount
+      ls.forEach(l => { if (l.disc_txt.trim().endsWith('%')) l.disc = parseDisc(l.disc_txt, l.amount || 0) ?? 0; });
+      refreshBillShare(ls);
+    }
+    const gross     = money(ls.reduce((s, l) => s + (l.amount || 0), 0));
     const disc       = money(ls.reduce((s, l) => s + lineDisc(l), 0));
     const nonTaxable = money(ls.reduce((s, l) => s + (l.taxable ? 0 : (l.amount || 0) - lineDisc(l)), 0));
     const taxedPart  = money(gross - disc - nonTaxable);   // taxable lines after discount
@@ -1082,9 +1274,21 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
         : Math.abs(diff) < 0.005 ? '<span style="color:#15803D;font-weight:600">✓ Matches the bill</span>'
         : `<span style="color:#DC2626;font-weight:600">Differs by ${fmt(Math.abs(diff))} (screen is ${diff > 0 ? 'more' : 'less'})</span>`;
     }
+    const bdInfo = el.querySelector<HTMLElement>(`#${p}-bill-disc-info`);
+    if (bdInfo) {
+      const txt = el.querySelector<HTMLInputElement>(`#${p}-bill-disc`)?.value.trim() ?? '';
+      const base = billDiscBase(lines);
+      const want = parseDisc(txt, base);
+      bdInfo.innerHTML = txt === '' ? ''
+        : want == null || want < 0 ? '<span style="color:#DC2626;font-weight:600">Not a valid amount</span>'
+        : want > base ? `<span style="color:#DC2626;font-weight:600">More than the lines (${fmt(base)})</span>`
+        : `Shared over ${billShare.size} line${billShare.size === 1 ? '' : 's'}: ${fmt(billDiscTotal)}`;
+    }
     lines.forEach(l => {
       const c = el.querySelector<HTMLElement>(`.${p}-disc[data-uid="${l.uid}"]`);
       if (c) c.innerHTML = discCell(l);
+      const pn = el.querySelector<HTMLElement>(`.${p}-pnote[data-uid="${l.uid}"]`);
+      if (pn) pn.innerHTML = pDiscNote(l);
       const n = el.querySelector<HTMLElement>(`.${p}-rnote[data-uid="${l.uid}"]`);
       if (n) n.innerHTML = rateNote(l);
     });
@@ -1099,7 +1303,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
       `<div style="display:flex;justify-content:space-between;gap:24px${strong ? ';font-weight:700;font-size:1.05rem' : ''}"><span>${label}</span><span>${fmt(v)}</span></div>`;
     totalsEl.innerHTML =
       row(pricesIncludeVat ? 'Total (incl. VAT)' : 'Total', t.gross) +
-      (t.disc > 0 ? row('Less: VIP discount', t.disc) : '') +
+      (t.disc > 0 ? row(cfg.isSalesSide ? 'Less: VIP discount' : 'Less: Discount', t.disc) : '') +
       (t.nonTaxable > 0 ? row('Non-taxable', t.nonTaxable) : '') +
       row('Taxable', t.taxable) +
       row(`VAT (${vatPct}%)`, t.vat) +
@@ -1290,6 +1494,26 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
         `±${rateTol}% from the Price List. Use a rate within the limit, or the Price List rate.`, 'error');
       return;
     }
+    if (!cfg.isSalesSide) {
+      const badDisc = validLines.filter(l =>
+        (l.disc_txt.trim() !== '' && parseDisc(l.disc_txt, l.amount) == null) || l.disc < 0 || l.disc > l.amount);
+      if (badDisc.length) {
+        showAlert(el, p,
+          `Cannot save: a line discount is not valid (it must be an amount or a %, and not more than the line amount). ` +
+          `Check line(s) ${badDisc.map(l => lines.indexOf(l) + 1).join(', ')}.`, 'error');
+        return;
+      }
+      const bdTxt = el.querySelector<HTMLInputElement>(`#${p}-bill-disc`)?.value.trim() ?? '';
+      if (bdTxt !== '') {
+        const base = billDiscBase(validLines);
+        const want = parseDisc(bdTxt, base);
+        if (want == null || want < 0 || want > base) {
+          showAlert(el, p,
+            `Cannot save: the Bill discount must be an amount or a %, and not more than the lines after their own discount (${fmt(base)}).`, 'error');
+          return;
+        }
+      }
+    }
     const supTot = supplierTotal();
     if (supTot != null) {
       const diff = money(calcTotals(lines).grand - supTot);
@@ -1307,10 +1531,14 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
     saveBtn.disabled = true; saveBtn.textContent = needsApproval ? 'Sending…' : 'Saving…';
 
     const narration = q<HTMLInputElement>(el, `#${p}-narration`).value;
+    if (!cfg.isSalesSide) calcTotals(validLines);   // bill discount shares for exactly these lines
     const payloadLines: BillLinePayload[] = validLines.map(l => ({
       item_code: l.item_code || null,
       description: l.description || narration || cfg.title,
-      qty: l.qty, rate: l.rate, amount: l.amount, taxable: l.taxable,
+      qty: unitQty(l), rate: unitRate(l), amount: l.amount, taxable: l.taxable,
+      // Purchase side: the supplier-bill discount (line + share of bill discount).
+      // Sales side sends none — bill_save() works out the VIP discount itself.
+      ...(!cfg.isSalesSide ? { discount_amount: lineDisc(l) } : {}),
       account_no: l.account_no, cost_centre_code: l.cost_centre_code || null,
       ...(showBatch && l.tracking_mode === 'QTY'
         ? { batch_no: l.batch_no || null, expiry_date: l.expiry_date || null }

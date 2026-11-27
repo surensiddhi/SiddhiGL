@@ -11,6 +11,7 @@
 
 import { getSession, roleLevel } from '../lib/session';
 import { billList, billVoid, type BillType } from '../services/bill';
+import { openBillDetail } from '../components/bill-detail-dialog';
 import { toBS, fmt, escHtml, q } from '../lib/ui-helpers';
 import { openImportWizard } from '../lib/import-wizard';
 import { salesBillImportConfig, purchaseBillImportConfig } from '../import-configs/bills';
@@ -76,13 +77,16 @@ async function buildView(el: HTMLElement, cfg: LConfig): Promise<void> {
             <th style="text-align:right">VAT</th>
             <th style="text-align:right">Total</th>
             <th style="text-align:center">Status</th>
+            <th style="width:80px;text-align:center">Detail</th>
             ${canVoid ? `<th style="text-align:right;padding-right:12px">Actions</th>` : ''}
           </tr>
         </thead>
-        <tbody id="${p}-body"><tr><td colspan="9" class="loading-msg">Loading…</td></tr></tbody>
+        <tbody id="${p}-body"><tr><td colspan="10" class="loading-msg">Loading…</td></tr></tbody>
       </table>
     </div>
+
   `;
+
 
   q(el, `#${p}-fetch`).addEventListener('click', () => load(el, cfg, canVoid));
   if (cfg.importable) {
@@ -102,12 +106,12 @@ async function load(el: HTMLElement, cfg: LConfig, canVoid: boolean): Promise<vo
   const status = q<HTMLSelectElement>(el, `#${p}-status`).value || undefined;
 
   const body = q<HTMLElement>(el, `#${p}-body`);
-  body.innerHTML = `<tr><td colspan="9" class="loading-msg">Loading…</td></tr>`;
+  body.innerHTML = `<tr><td colspan="10" class="loading-msg">Loading…</td></tr>`;
 
   try {
     const rows = await billList(cfg.billType, from, to, status);
     if (!rows.length) {
-      body.innerHTML = `<tr><td colspan="9" class="loading-msg">No bills found</td></tr>`;
+      body.innerHTML = `<tr><td colspan="10" class="loading-msg">No bills found</td></tr>`;
       return;
     }
     body.innerHTML = rows.map(r => `
@@ -124,6 +128,10 @@ async function load(el: HTMLElement, cfg: LConfig, canVoid: boolean): Promise<vo
             ? `<span class="badge badge-approved">posted</span>`
             : `<span class="badge badge-pending">voided</span>`}
         </td>
+        <td style="text-align:center">
+          <button class="${p}-view btn btn-secondary" data-id="${r.id}" data-party="${escHtml(r.party_name ?? '')}"
+            style="padding:3px 10px;font-size:.78rem">View</button>
+        </td>
         ${canVoid ? `
         <td style="text-align:right;padding-right:8px">
           ${r.status === 'posted'
@@ -133,6 +141,10 @@ async function load(el: HTMLElement, cfg: LConfig, canVoid: boolean): Promise<vo
         </td>` : ''}
       </tr>
     `).join('');
+
+    body.querySelectorAll<HTMLElement>(`.${p}-view`).forEach(btn => {
+      btn.addEventListener('click', () => openBillDetail(Number(btn.dataset['id']), btn.dataset['party'] ?? ''));
+    });
 
     body.querySelectorAll<HTMLElement>(`.${p}-void`).forEach(btn => {
       btn.addEventListener('click', async () => {
@@ -149,7 +161,7 @@ async function load(el: HTMLElement, cfg: LConfig, canVoid: boolean): Promise<vo
       });
     });
   } catch (err) {
-    body.innerHTML = `<tr><td colspan="9" class="loading-msg">Load failed: ${err instanceof Error ? err.message : err}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="10" class="loading-msg">Load failed: ${err instanceof Error ? err.message : err}</td></tr>`;
   }
 }
 

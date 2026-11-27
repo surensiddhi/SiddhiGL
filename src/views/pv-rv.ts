@@ -24,9 +24,7 @@
 import { rpc }        from '../lib/rpc';
 import { ctx }        from '../lib/session';
 import { lookupData } from '../services/lookup';
-import {
-  isoToBs, bsToIso, daysInBsMonth, bsMonthStartDow, MONTH_NAMES,
-} from '../lib/bs-calendar';
+import { bsToIso } from '../lib/bs-calendar';
 import { todayIso, toBS, fmt, escHtml, escAttr, q } from '../lib/ui-helpers';
 
 // ── Config ─────────────────────────────────────────────────────────────────────
@@ -101,8 +99,6 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   // an exact typed match without a click, mirroring attachLookup's onBlur.
   const _acctRowsByUid:  Map<number, { value: string; label: string; req: boolean; ptype: string }[]> = new Map();
   const _partyRowsByUid: Map<number, { value: string; label: string }[]> = new Map();
-  let _bsViewYear            = 0;
-  let _bsViewMonth           = 0;
 
   // ── Shell HTML ─────────────────────────────────────────────────────────────
   el.innerHTML = `
@@ -137,17 +133,8 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
         </div>
 
         <label style="${LBL}">Date BS <span style="color:red">*</span></label>
-        <div style="position:relative">
-          <input id="${p}-date-nep" type="text" placeholder="YYYY-MM-DD (click)"
-            style="width:100%;box-sizing:border-box;cursor:pointer;padding-right:30px" />
-          <span id="${p}-cal-icon"
-            style="position:absolute;right:8px;top:50%;transform:translateY(-50%);
-                   cursor:pointer;font-size:1rem;user-select:none;line-height:1">📅</span>
-          <div id="${p}-bs-cal" hidden
-            style="position:absolute;top:calc(100% + 4px);left:0;z-index:300;width:280px;
-                   background:var(--surface);border:1px solid var(--border);border-radius:8px;
-                   box-shadow:0 6px 20px rgba(0,0,0,.18);padding:8px;font-size:.82rem"></div>
-        </div>
+        <input id="${p}-date-nep" data-bs-for="${p}-date" data-bs-click type="text" placeholder="YYYY-MM-DD"
+            style="width:100%;box-sizing:border-box" />
 
         <!-- Row 2: Mode | Date AD -->
         <label style="${LBL}">${cfg.modeLabel} <span style="color:red">*</span></label>
@@ -220,8 +207,6 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   // ── DOM refs ───────────────────────────────────────────────────────────────
   const nepInput   = q<HTMLInputElement>(el, `#${p}-date-nep`);
   const adInput    = q<HTMLInputElement>(el, `#${p}-date`);
-  const bsCalEl    = q<HTMLElement>(el,      `#${p}-bs-cal`);
-  const calIcon    = q<HTMLElement>(el,      `#${p}-cal-icon`);
   const modeEl     = q<HTMLSelectElement>(el,`#${p}-mode`);
   const bankLblEl  = q<HTMLElement>(el,      `#${p}-bank-lbl`);
   const refLblEl   = q<HTMLElement>(el,      `#${p}-ref-lbl`);
@@ -236,82 +221,6 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   // ── BS Calendar ────────────────────────────────────────────────────────────
   nepInput.value = toBS(adInput.value || todayIso());
 
-  function openBsCal(): void {
-    const iso = adInput.value || todayIso();
-    const bs  = isoToBs(iso) ?? '';
-    const [y, m] = bs.split('/').map(Number);
-    _bsViewYear = y || 2082; _bsViewMonth = m || 1;
-    renderBsMonth(); bsCalEl.hidden = false;
-  }
-
-  function renderBsMonth(): void {
-    const selIso = adInput.value;
-    const selBs  = selIso ? (isoToBs(selIso) ?? '') : '';
-    const [selY, selM, selD] = selBs.split('/').map(Number);
-    const days     = daysInBsMonth(_bsViewYear, _bsViewMonth);
-    const startDow = bsMonthStartDow(_bsViewYear, _bsViewMonth);
-    const DOW      = ['Su','Mo','Tu','We','Th','Fr','Sa'];
-    const monthName= MONTH_NAMES[_bsViewMonth - 1] ?? String(_bsViewMonth);
-
-    let html = `
-      <div style="display:flex;justify-content:space-between;align-items:center;
-                  margin-bottom:6px;padding:2px 4px">
-        <button class="bsp-nav" data-dir="-1"
-          style="background:none;border:none;cursor:pointer;font-size:1.1rem;
-                 color:var(--text);padding:2px 6px">&lsaquo;</button>
-        <span style="font-weight:700;font-size:.88rem">${monthName} ${_bsViewYear}</span>
-        <button class="bsp-nav" data-dir="1"
-          style="background:none;border:none;cursor:pointer;font-size:1.1rem;
-                 color:var(--text);padding:2px 6px">&rsaquo;</button>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;
-                  margin-bottom:4px;text-align:center">
-        ${DOW.map(d =>
-          `<div style="font-size:.72rem;font-weight:600;color:var(--muted)">${d}</div>`
-        ).join('')}
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px">`;
-
-    for (let b = 0; b < startDow; b++) html += `<div></div>`;
-    for (let d = 1; d <= days; d++) {
-      const sel = d === selD && _bsViewMonth === selM && _bsViewYear === selY;
-      html += `<div class="bsp-day" data-day="${d}"
-        style="text-align:center;padding:4px 2px;border-radius:4px;cursor:pointer;font-size:.8rem;
-               ${sel ? 'background:var(--primary,#0284C7);color:#fff;font-weight:700'
-                     : 'color:var(--text)'}">${d}</div>`;
-    }
-    html += `</div>`;
-    bsCalEl.innerHTML = html;
-
-    bsCalEl.querySelectorAll<HTMLButtonElement>('.bsp-nav').forEach(btn => {
-      btn.addEventListener('click', e => {
-        e.stopPropagation();
-        const dir = parseInt(btn.dataset['dir'] ?? '0');
-        _bsViewMonth += dir;
-        if (_bsViewMonth > 12) { _bsViewMonth = 1;  _bsViewYear++; }
-        if (_bsViewMonth < 1)  { _bsViewMonth = 12; _bsViewYear--; }
-        renderBsMonth();
-      });
-    });
-
-    bsCalEl.querySelectorAll<HTMLElement>('.bsp-day').forEach(cell => {
-      cell.addEventListener('click', () => {
-        const d = parseInt(cell.dataset['day'] ?? '0');
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const bsStr = `${_bsViewYear}/${pad(_bsViewMonth)}/${pad(d)}`;
-        const iso   = bsToIso(bsStr);
-        if (iso) { adInput.value = iso; nepInput.value = bsStr.replace(/\//g, '-'); }
-        bsCalEl.hidden = true;
-      });
-    });
-  }
-
-  [nepInput, calIcon].forEach(t => {
-    t.addEventListener('click', e => {
-      e.stopPropagation();
-      if (bsCalEl.hidden) openBsCal(); else bsCalEl.hidden = true;
-    });
-  });
   nepInput.addEventListener('change', () => {
     const raw = nepInput.value.trim().replace(/-/g, '/');
     const iso = bsToIso(raw);
@@ -320,10 +229,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   });
   adInput.addEventListener('change', () => {
     nepInput.value = toBS(adInput.value || todayIso());
-    if (!bsCalEl.hidden) renderBsMonth();
   });
-  document.addEventListener('click', () => { bsCalEl.hidden = true; }, { capture: true });
-  bsCalEl.addEventListener('click', e => e.stopPropagation());
 
   // ── Mode selector ──────────────────────────────────────────────────────────
   function updateModeUI(): void {

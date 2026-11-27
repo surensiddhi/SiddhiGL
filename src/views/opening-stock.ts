@@ -115,7 +115,7 @@ export async function init(el: HTMLElement): Promise<void> {
           </div>
           <div class="field">
             <label>Expiry date</label>
-            <input id="os-expiry" type="date" />
+            <input id="os-expiry" type="date" data-ad-only />
             <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Optional. Only for goods that expire.</div>
           </div>
         </div>

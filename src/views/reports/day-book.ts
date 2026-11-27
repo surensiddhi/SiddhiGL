@@ -142,13 +142,13 @@ export function init(el: HTMLElement): void {
               align-items:center;margin-bottom:12px;font-size:.875rem">
 
     <label style="font-weight:700;color:var(--text);white-space:nowrap">From (Nep)</label>
-    <input id="db-from-bs" type="text" placeholder="YYYY-MM-DD" value="${fromBsDef}"
+    <input id="db-from-bs" data-bs-for="db-from-ad" type="text" placeholder="YYYY-MM-DD" value="${fromBsDef}"
       style="border:1px solid var(--border);border-radius:5px;padding:5px 10px;
              font-size:.875rem;background:var(--surface);color:var(--text);
              width:100%;box-sizing:border-box">
 
     <label style="font-weight:700;color:var(--text);white-space:nowrap">To (Nep)</label>
-    <input id="db-to-bs" type="text" placeholder="YYYY-MM-DD" value="${toBsDef}"
+    <input id="db-to-bs" data-bs-for="db-to-ad" type="text" placeholder="YYYY-MM-DD" value="${toBsDef}"
       style="border:1px solid var(--border);border-radius:5px;padding:5px 10px;
              font-size:.875rem;background:var(--surface);color:var(--text);
              width:100%;box-sizing:border-box">
