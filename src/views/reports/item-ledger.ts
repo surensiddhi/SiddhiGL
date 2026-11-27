@@ -135,18 +135,54 @@ export async function init(el: HTMLElement): Promise<void> {
   fromAD.addEventListener('change', () => { if (fromAD.value) fromBS.value = nep(fromAD.value); });
   toAD.addEventListener('change',   () => { if (toAD.value)   toBS.value   = nep(toAD.value); });
 
-  // ── Item pick list (only a real pick sets the item) ──
+  // ── Item pick list ──
+  // 27 Nov 2026 fix: before, only a mouse click on the list set the item. Typing the
+  // code, or using the arrow keys / Enter, left the text in the box but no item, so
+  // Fetch said "Please select an item". Now arrow keys + Enter pick, and a typed code
+  // (or a search with only one match) is accepted when Fetch is pressed or the box is left.
+  type Hit = { value: string; label: string; row: Record<string, unknown> };
+  let hits: Hit[] = [];
+  let active = -1;
+
   function setItem(code: string, name: string, unit: string): void {
+    clearTimeout(timer);
     item = { code, name, unit };
     itemIn.value = `${code} — ${name}`;
     itemInfo.textContent = unit ? `Unit: ${unit}` : '';
     drop.hidden = true;
   }
 
+  const qtyItems = (rows: Hit[]) => rows.filter(r => String(r.row['tracking_mode'] ?? 'QTY') === 'QTY');
+
+  /** Turn what the user typed into an item: exact code first, else the only match. */
+  async function resolveTyped(): Promise<boolean> {
+    if (item) return true;
+    const typed = itemIn.value.split(' — ')[0]!.trim();
+    if (!typed) return false;
+    try {
+      const list = qtyItems((await lookupData('items', typed)).rows as Hit[]);
+      const hit = list.find(r => r.value.toLowerCase() === typed.toLowerCase())
+               ?? (list.length === 1 ? list[0] : undefined);
+      if (!hit) return false;
+      setItem(hit.value, hit.label, String(hit.row['unit'] ?? ''));
+      return true;
+    } catch { return false; }
+  }
+
+  function highlight(i: number): void {
+    const els = drop.querySelectorAll<HTMLElement>('.il-di');
+    els.forEach(x => x.style.background = '');
+    active = i;
+    const cur = els[i];
+    if (cur) { cur.style.background = 'var(--border)'; cur.scrollIntoView({ block: 'nearest' }); }
+  }
+
   async function searchItems(term: string): Promise<void> {
     try {
       const res = await lookupData('items', term);
-      const list = res.rows.filter(r => String(r.row['tracking_mode'] ?? 'QTY') === 'QTY');
+      if (item) return;                       // picked while this search was running
+      const list = qtyItems(res.rows as Hit[]);
+      hits = list; active = -1;
       if (!list.length) { drop.hidden = true; return; }
       drop.innerHTML = list.map(r => `
         <div class="il-di" data-v="${escAttr(r.value)}" data-l="${escAttr(r.label)}" data-u="${escAttr(String(r.row['unit'] ?? ''))}"
@@ -168,9 +204,21 @@ export async function init(el: HTMLElement): Promise<void> {
     timer = setTimeout(() => searchItems(t), 250);
   });
   itemIn.addEventListener('focus', () => { if (!item) itemIn.select(); });
-  itemIn.addEventListener('blur', () => setTimeout(() => {
+  itemIn.addEventListener('keydown', e => {
+    const open = !drop.hidden && hits.length > 0;
+    if (e.key === 'ArrowDown' && open) { e.preventDefault(); highlight(Math.min(active + 1, hits.length - 1)); }
+    else if (e.key === 'ArrowUp' && open) { e.preventDefault(); highlight(Math.max(active - 1, 0)); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      const h = open ? hits[active >= 0 ? active : 0] : undefined;
+      if (h) setItem(h.value, h.label, String(h.row['unit'] ?? ''));
+      else void resolveTyped();
+    }
+    else if (e.key === 'Escape') { drop.hidden = true; }
+  });
+  itemIn.addEventListener('blur', () => setTimeout(async () => {
     drop.hidden = true;
-    if (!item) itemIn.value = '';
+    if (!item && !(await resolveTyped())) { itemIn.value = ''; itemInfo.textContent = ''; }
   }, 200));
   drop.addEventListener('mousedown', e => {
     const d = (e.target as HTMLElement).closest<HTMLElement>('.il-di');
@@ -186,7 +234,8 @@ export async function init(el: HTMLElement): Promise<void> {
 
   // ── Fetch ──
   async function doFetch(): Promise<void> {
-    if (!item) { alert('Please select an item from the list.'); itemIn.focus(); return; }
+    if (!item && !(await resolveTyped())) { alert('Please select an item from the list.'); itemIn.focus(); return; }
+    if (!item) return;
     if (!fromAD.value || !toAD.value) { alert('Please set both From and To dates.'); return; }
     if (fromAD.value > toAD.value) { alert('From date must be before To date.'); return; }
 
