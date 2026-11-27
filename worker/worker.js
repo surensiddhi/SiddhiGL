@@ -60,7 +60,7 @@ const RULES = {
   'import_shipment_list', 'import_shipment_pp_lines_get', 'import_shipment_save',
   'import_shipment_vat_register', 'item_expiry_report', 'item_group_list', 'item_group_save',
   'item_group_set_active', 'item_list', 'item_price_grid', 'item_price_save', 'item_save',
-  'item_set_active', 'item_stock_balance',
+  'item_set_active', 'item_stock_balance', 'item_stock_balance_range', 'item_trans_list',
   'list_account_types', 'list_accounts', 'list_parties',
   'lk_account_purposes', 'lk_account_types', 'lk_accounts', 'lk_control_accounts',
   'lk_cost_centres', 'lk_departments', 'lk_items', 'lk_parties', 'lk_parties_by_account',
