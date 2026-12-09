@@ -95,6 +95,7 @@
  * an optional "packs × per pack" helper that only fills in the Qty.
  */
 
+import { invoiceHtml, openPrintWindow, writeAndPrint, billPrintNext, copyLabelFor } from '../lib/bill-print';
 import { rpc }         from '../lib/rpc';
 import { ctx }         from '../lib/session';
 import { lookupData }  from '../services/lookup';
@@ -224,6 +225,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
   let pricesIncludeVat = false;   // company setting; only ever true on the sales side
   let company: CompanyInfo = { company_name: '' };
   let savedBillNo: string | null = null;
+  let savedBillId: number | null = null;   // for the print count (Sales Bill)
   let rateTol: number | null = null;    // Sales Bill only: rate edit limit ±%; null = off (no approval)
   let vipL2Adj: number | null = null;   // sales side: level 2 VIP adjustment %; null = no VIP on level 2
   let sentReqId: number | null = null;  // set once this bill was sent for approval (nothing more to save)
@@ -764,7 +766,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
   el.querySelector<HTMLInputElement>(`#${p}-sup-total`)?.addEventListener('input', () => updateTotals());
   el.querySelector<HTMLInputElement>(`#${p}-bill-disc`)?.addEventListener('input', () => updateTotals());
   q(el, `#${p}-save`).addEventListener('click', handleSave);
-  q(el, `#${p}-print`).addEventListener('click', printInvoice);
+  q(el, `#${p}-print`).addEventListener('click', () => { void printInvoice(); });
   q(el, `#${p}-new`).addEventListener('click', () => {
     // Opened from Price Approvals (?req=): a fresh bill means leaving that link.
     if (reqParam > 0) { window.location.hash = cfg.route; return; }
@@ -1312,10 +1314,9 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
 
   // ── Print (a real invoice layout, opened in its own window so the app
   //    chrome — sidebar, buttons — never bleeds into the printed page) ──
-  function printInvoice(): void {
+  async function printInvoice(): Promise<void> {
     const mode = modeEl.value;
     const billDate = adInput.value || todayIso();
-    const billDateNep = nepInput.value;
     const narration = q<HTMLInputElement>(el, `#${p}-narration`).value;
     const footerNote = q<HTMLTextAreaElement>(el, `#${p}-footer-note`).value;
 
@@ -1330,126 +1331,36 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
       return;
     }
 
-    const bp = billParty();
-    const payLine = mode && mode !== 'Credit'
-      ? `Payment: <strong>${escHtml(mode)}</strong>${bankNameEl.textContent ? ` — ${escHtml(bankNameEl.textContent)}` : ''}`
-      : '';
-    const partyBlock = bp
-      ? `<strong>${escHtml(bp.name)}</strong>${bp.code === 'CASH' ? '' : ` (${escHtml(bp.code)})`}<br/>
-         ${bp.mobile ? `Mobile: ${escHtml(bp.mobile)}<br/>` : ''}
-         ${bp.tax_number ? `PAN/VAT No: ${escHtml(bp.tax_number)}<br/>` : ''}
-         ${payLine}`
-      : mode
-        ? `Payment: <strong>${escHtml(mode)}</strong>${bankNameEl.textContent ? ` — ${escHtml(bankNameEl.textContent)}` : ''}`
-        : '—';
+    // Open the window now, from the click — after an await the pop-up blocker would stop it.
+    const w = openPrintWindow();
+    if (!w) { showAlert(el, p, 'Please allow pop-ups for this site to print the invoice.', 'error'); return; }
 
-    const t = calcTotals(printLines);
-    const anyExempt = printLines.some(l => !l.taxable);
-
-    // HS Code column prints only when at least one line carries a code, so a
-    // business that never uses HS codes keeps the same invoice as before.
-    const showHs = printLines.some(l => l.hs_code);
-
-    const rowsHtml = printLines.map((l, i) => `
-      <tr>
-        <td style="text-align:center">${i + 1}</td>
-        ${showHs ? `<td>${escHtml(l.hs_code)}</td>` : ''}
-        <td>${escHtml(l.item_code ? `${l.item_code} — ${l.description || l.item_name}` : (l.description || ''))}${l.taxable ? '' : ' <strong>*</strong>'}</td>
-        <td style="text-align:right">${l.qty || ''}</td>
-        <td style="text-align:right">${l.qty ? fmt(l.rate) : ''}</td>
-        <td style="text-align:right">${fmt(l.amount)}</td>
-      </tr>`).join('');
-
-    let dueRow = '';
-    if (mode === 'Credit' && dueEl.value) {
-      const msPerDay = 86400000;
-      const creditDays = Math.round((new Date(dueEl.value).getTime() - new Date(billDate).getTime()) / msPerDay);
-      dueRow = `<div><span class="lbl">Due Date</span> ${escHtml(dueEl.value)}</div>
-                <div><span class="lbl">Credit Term</span> ${creditDays} day${creditDays === 1 ? '' : 's'}</div>`;
+    // Sales Bill: every print of a saved bill is counted (IRD); an unsaved one is only a draft.
+    let copyLabel = '';
+    if (cfg.billType === 'SB') {
+      if (savedBillId) {
+        try { copyLabel = copyLabelFor(await billPrintNext(savedBillId)); }
+        catch (err) {
+          w.close();
+          showAlert(el, p, `Print not logged, so not printed: ${err instanceof Error ? err.message : err}`, 'error');
+          return;
+        }
+      } else {
+        copyLabel = 'DRAFT - NOT A TAX INVOICE';
+      }
     }
 
-    const title = cfg.docTitle;
-    const companyMeta = [company.address, company.phone ? `Ph: ${company.phone}` : '', company.pan_no ? `PAN/VAT No: ${company.pan_no}` : '']
-      .filter(Boolean).map(v => escHtml(String(v))).join(' &nbsp;|&nbsp; ');
-
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(title)} ${escHtml(savedBillNo ?? '')}</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; color:#111; margin:0; padding:32px; font-size:13px; }
-  .header { text-align:center; margin-bottom:18px; border-bottom:2px solid #111; padding-bottom:12px; }
-  .company-name { font-size:22px; font-weight:700; letter-spacing:.3px; }
-  .company-meta { font-size:11.5px; color:#444; margin-top:2px; }
-  .doc-title { font-size:15px; font-weight:700; letter-spacing:1.5px; margin-top:10px; }
-  .meta-row { display:flex; justify-content:space-between; margin:16px 0; gap:24px; }
-  .meta-block { font-size:12px; line-height:1.7; }
-  .meta-block .lbl { color:#666; font-size:10.5px; text-transform:uppercase; letter-spacing:.5px; }
-  table { width:100%; border-collapse:collapse; margin-top:10px; }
-  th, td { border:1px solid #ccc; padding:6px 8px; font-size:12px; }
-  th { background:#f3f4f6; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.3px; }
-  .totals { width:280px; margin-left:auto; margin-top:12px; font-size:13px; }
-  .totals div { display:flex; justify-content:space-between; padding:3px 0; }
-  .totals .grand { border-top:2px solid #111; margin-top:4px; padding-top:6px; font-weight:700; font-size:15px; }
-  .footer { margin-top:50px; display:flex; justify-content:space-between; font-size:12px; }
-  .sign { width:200px; text-align:center; border-top:1px solid #999; padding-top:6px; margin-top:50px; }
-  .note { margin-top:22px; font-size:11.5px; color:#555; }
-  @page { margin: 14mm; }
-</style></head>
-<body>
-  <div class="header">
-    <div class="company-name">${escHtml(company.company_name || '')}</div>
-    <div class="company-meta">${companyMeta}</div>
-    <div class="doc-title">${escHtml(title)}</div>
-  </div>
-
-  <div class="meta-row">
-    <div class="meta-block">
-      <div class="lbl">${escHtml(cfg.partyLabel)}</div>
-      ${partyBlock}
-    </div>
-    <div class="meta-block" style="text-align:right">
-      <div><span class="lbl">Bill No</span> <strong>${escHtml(savedBillNo ?? '(not yet saved)')}</strong></div>
-      <div><span class="lbl">Date</span> ${escHtml(billDate)} (${escHtml(billDateNep)} BS)</div>
-      ${dueRow}
-    </div>
-  </div>
-
-  <table>
-    <thead><tr>
-      <th style="width:34px">S.N.</th>${showHs ? `<th style="width:84px">HS Code</th>` : ''}<th>Description</th>
-      <th style="width:70px;text-align:right">Qty</th>
-      <th style="width:90px;text-align:right">Rate${pricesIncludeVat ? ' (incl. VAT)' : ''}</th>
-      <th style="width:100px;text-align:right">Amount${pricesIncludeVat ? ' (incl. VAT)' : ''}</th>
-    </tr></thead>
-    <tbody>${rowsHtml}</tbody>
-  </table>
-
-  <div class="totals">
-    <div><span>Total${pricesIncludeVat ? ' (incl. VAT)' : ''}</span><span>${fmt(t.gross)}</span></div>
-    ${t.disc > 0 ? `<div><span>Less: Discount</span><span>${fmt(t.disc)}</span></div>` : ''}
-    ${t.nonTaxable > 0 ? `<div><span>Non-taxable Amount</span><span>${fmt(t.nonTaxable)}</span></div>` : ''}
-    <div><span>Taxable Amount</span><span>${fmt(t.taxable)}</span></div>
-    <div><span>VAT (${vatPct}%)</span><span>${fmt(t.vat)}</span></div>
-    <div class="grand"><span>Grand Total</span><span>${fmt(t.grand)}</span></div>
-  </div>
-  ${anyExempt ? `<div class="note">* No VAT item (exempt)</div>` : ''}
-
-  ${narration ? `<div class="note"><strong>Narration:</strong> ${escHtml(narration)}</div>` : ''}
-  ${footerNote ? `<div class="note">${escHtml(footerNote)}</div>` : ''}
-
-  <div class="footer">
-    <div class="sign">Prepared By</div>
-    <div class="sign">${cfg.isSalesSide ? 'Received By' : 'Checked By'}</div>
-    <div class="sign">Authorized Signatory</div>
-  </div>
-</body></html>`;
-
-    const w = window.open('', '_blank', 'width=900,height=1000');
-    if (!w) { showAlert(el, p, 'Please allow pop-ups for this site to print the invoice.', 'error'); return; }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 300);
+    const bp = billParty();
+    const bankName = bankNameEl.textContent ?? '';
+    writeAndPrint(w, invoiceHtml({
+      title: cfg.docTitle, partyLabel: cfg.partyLabel, isSalesSide: cfg.isSalesSide,
+      company, billNo: savedBillNo, billDate, billDateNep: nepInput.value,
+      party: bp ? { name: bp.name, code: bp.code, mobile: bp.mobile, tax_number: bp.tax_number } : null,
+      paymentText: mode && mode !== 'Credit' ? `${mode}${bankName ? ` — ${bankName}` : ''}` : '',
+      dueDate: mode === 'Credit' ? (dueEl.value || null) : null,
+      lines: printLines, totals: calcTotals(printLines),
+      vatPct, pricesIncludeVat, narration, footerNote, copyLabel,
+    }));
   }
 
   // ── Save ──
@@ -1567,6 +1478,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
         try {
           const [result] = await billSave(payload);
           savedBillNo = result?.bill_no ?? null;
+          savedBillId = result?.id ?? null;
           showAlert(el, p,
             `Saved as <strong>${escHtml(savedBillNo ?? 'bill')}</strong>. ` +
             `You can Print it now, or start a new ${cfg.title.toLowerCase()}.`,
@@ -1605,6 +1517,7 @@ async function buildView(el: HTMLElement, cfg: BConfig): Promise<void> {
     try {
       const r = await priceRequestPost(postReq.req_id, adInput.value || todayIso(), nepInput.value.replace(/-/g, '/'));
       savedBillNo = r.new_bill_no;
+      savedBillId = r.new_bill_id ?? null;
       showAlert(el, p, `Posted as <strong>${escHtml(savedBillNo)}</strong>. You can Print it now.`, 'success');
     } catch (err) {
       showAlert(el, p, `Post failed: ${err instanceof Error ? err.message : err}`, 'error');

@@ -6,6 +6,10 @@
  *            particulars, debit, credit, running_balance)
  *   line_kind values: 'opening' | 'txn'  (no closing row — computed client-side)
  *
+ * Drill-down (9 Dec 2026): clicking a posted transaction row opens that voucher
+ * read-only. get_ledger returns no voucher id, so the id is matched by
+ * voucher no + type from lk_posted_list (no database change).
+ *
  * Lookups:
  *   lk_accounts(p_tenant, p_caller, p_term?)                             → [{value, label}]
  *   lk_party_types(p_tenant, p_caller, p_term?)                          → [{value, label}]
@@ -16,6 +20,8 @@ import { ledger } from '../../services/report';
 import { rpc } from '../../lib/rpc';
 import { ctx } from '../../lib/session';
 import { isoToBs, bsToIso } from '../../lib/bs-calendar';
+import { listPosted } from '../../services/voucher';
+import { openVoucherDetail } from '../../components/voucher-detail-dialog';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -398,6 +404,12 @@ export function init(el: HTMLElement): void {
 
   // ── Fetch ─────────────────────────────────────────────────────────────────────
 
+  // voucher type|no → tran_head id, for opening a row's voucher
+  let postedIds = new Map<string, number>();
+  function headIdOf(r: LedgerRow): number | undefined {
+    return postedIds.get(`${r.tran_type ?? ''}|${r.voucher_no ?? ''}`);
+  }
+
   async function doFetch(): Promise<void> {
     if (loading) return;
     const fromIso = fromAD.value;
@@ -426,6 +438,11 @@ export function init(el: HTMLElement): void {
         party_code: currentMode === 'party'   ? ptyCodeInp.value.trim()  : undefined,
         status,
       }) as LedgerRow[];
+
+      try {
+        const posted = await listPosted();
+        postedIds = new Map((posted ?? []).map(p => [`${p.tran_type}|${p.voucher_no}`, p.id]));
+      } catch { postedIds = new Map(); }
 
       allRows = (data ?? []).map(r => ({
         ...r,
@@ -508,14 +525,18 @@ export function init(el: HTMLElement): void {
     const txnHtml = txns.map(r => {
       const { ad, bs } = rowDates(r);
       const balCol = r.running_balance < 0 ? 'color:#b91c1c' : '';
-      return `<tr>
+      const hid = headIdOf(r);
+      const link = hid ? ` class="gl-row-link" data-hid="${hid}" title="Click to open the voucher" style="cursor:pointer"` : '';
+      return `<tr${link}>
         <td style="font-size:.82rem;vertical-align:top;white-space:nowrap;padding:5px 8px">
           ${bs
             ? `<div style="font-weight:500">${bs}</div>
                <div style="font-size:.7rem;color:var(--muted);margin-top:2px">${ad}</div>`
             : `<span style="color:var(--muted)">${ad || '—'}</span>`}
         </td>
-        <td style="font-family:monospace;font-size:.82rem;padding:5px 8px">${esc(r.voucher_no)}</td>
+        <td style="font-family:monospace;font-size:.82rem;padding:5px 8px">${hid
+          ? `<span style="color:var(--primary,#2563eb);text-decoration:underline">${esc(r.voucher_no)}</span>`
+          : esc(r.voucher_no)}</td>
         <td style="font-size:.875rem;padding:5px 8px">${esc(r.particulars)}</td>
         <td style="text-align:right;font-family:monospace;font-size:.85rem;padding:5px 8px">
           ${fmtAmt(r.debit)}
@@ -562,6 +583,10 @@ export function init(el: HTMLElement): void {
         </thead>
         <tbody>${openHtml}${txnHtml}${closeHtml}</tbody>
       </table>`;
+
+    tbody.querySelectorAll<HTMLElement>('.gl-row-link').forEach(tr => {
+      tr.addEventListener('click', () => openVoucherDetail(Number(tr.dataset['hid'])));
+    });
   }
 
   // ── CSV ───────────────────────────────────────────────────────────────────────

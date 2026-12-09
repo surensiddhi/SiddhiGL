@@ -16,6 +16,16 @@
  *
  * Saves via existing save_voucher RPC with tran_type = 'PV' | 'RV'.
  *
+ * 9 Dec 2026 cleanup:
+ *   • Party is optional — leave it blank to pay an expense (telephone, utilities…)
+ *     straight from the lines. When a party is picked, its control account is
+ *     used automatically and the party's outstanding balance is shown.
+ *   • The party line takes only the side that applies (PV: Debit, RV: Credit).
+ *   • Account lists on the lines leave out control accounts (use the party box).
+ *   • Cash / Bank / Digital account list follows the chosen mode
+ *     (purpose tag CASH / BANK / DIGITAL, falling back to BANK_CASH).
+ *   • Cheque No shows for Bank, Transaction ID for Digital, nothing for Cash.
+ *
  * Usage (main.ts):
  *   'payment-voucher': () => import('./views/pv-rv').then(m => ({ init: m.initPV }))
  *   'receipt-voucher': () => import('./views/pv-rv').then(m => ({ init: m.initRV }))
@@ -34,6 +44,8 @@ interface VConfig {
   title:      string;
   tranType:   'PV' | 'RV';
   partyLabel: string;    // 'Pay To' | 'Received From'
+  bankLabel:  string;    // 'Paid From' | 'Received In'
+  partySide:  'debit' | 'credit';   // the side the party line takes
   modeLabel:  string;    // 'Payment Mode' | 'Receipt Mode'
   route:      string;    // '#payment-voucher' | '#receipt-voucher'
 }
@@ -41,10 +53,12 @@ interface VConfig {
 const PV_CFG: VConfig = {
   p: 'pv', title: 'Payment Voucher', tranType: 'PV',
   partyLabel: 'Pay To', modeLabel: 'Payment Mode', route: '#payment-voucher',
+  bankLabel: 'Paid From', partySide: 'debit',
 };
 const RV_CFG: VConfig = {
   p: 'rv', title: 'Receipt Voucher', tranType: 'RV',
   partyLabel: 'Received From', modeLabel: 'Receipt Mode', route: '#receipt-voucher',
+  bankLabel: 'Received In', partySide: 'credit',
 };
 
 export const initPV = (el: HTMLElement) => buildView(el, PV_CFG);
@@ -91,7 +105,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
   // ── State ──────────────────────────────────────────────────────────────────
   let partyLine: LineState = makeLine(true);
-  let midLines:  LineState[] = [];
+  let midLines:  LineState[] = [makeLine()];   // one blank line ready for an expense
   let bankLine:  LineState   = makeLine(true);
   let ccRows:    CcRow[]     = [];
   let saving                 = false;
@@ -118,10 +132,10 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
                   gap:10px 20px;align-items:start;margin-bottom:18px">
 
         <!-- Row 1: Party | Date BS -->
-        <label style="${LBL}">${cfg.partyLabel} <span style="color:red">*</span></label>
+        <label style="${LBL}">${cfg.partyLabel}</label>
         <div>
           <div style="position:relative">
-            <input id="${p}-party-in" type="text" placeholder="Type party, then select from the list"
+            <input id="${p}-party-in" type="text" placeholder="Party (leave blank for expenses)"
               style="width:100%;box-sizing:border-box" />
             <div id="${p}-party-drop" hidden
               style="position:absolute;top:100%;left:0;right:0;z-index:200;
@@ -161,7 +175,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
             style="font-size:.72rem;color:var(--muted);margin-top:3px;min-height:14px"></div>
         </div>
 
-        <label id="${p}-ref-lbl" style="${LBL}">Cheque / Ref No</label>
+        <label id="${p}-ref-lbl" style="${LBL}">Cheque No</label>
         <input id="${p}-ref" type="text" placeholder="optional" />
 
       </div>
@@ -235,14 +249,22 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   function updateModeUI(): void {
     const mode = modeEl.value;
     const modeMap: Record<string, string> = {
-      Cash: 'Cash Account', Bank: 'Bank Account', Digital: 'Digital A/c',
+      Cash: 'Cash A/c', Bank: 'Bank A/c', Digital: 'Digital A/c',
     };
-    bankLblEl.textContent = (modeMap[mode] ?? 'Cash / Bank A/c') + ' *';
+    bankLblEl.innerHTML = `${cfg.bankLabel} (${modeMap[mode] ?? 'Cash / Bank A/c'}) <span style="color:red">*</span>`;
     const showRef = mode === 'Bank' || mode === 'Digital';
+    refLblEl.textContent      = mode === 'Digital' ? 'Transaction ID' : 'Cheque No';
     refLblEl.style.visibility = showRef ? '' : 'hidden';
     refEl.style.visibility    = showRef ? '' : 'hidden';
+    if (!showRef) refEl.value = '';
   }
-  modeEl.addEventListener('change', updateModeUI);
+  modeEl.addEventListener('change', () => {
+    // A different mode means a different account list — clear the old pick.
+    bankLine.account_no = ''; bankLine.account_name = '';
+    bankInEl.value = ''; bankNameEl.textContent = '';
+    updateModeUI();
+    renderLines(); updateTotals();
+  });
   updateModeUI();
 
   // ── Header party typeahead ─────────────────────────────────────────────────
@@ -260,7 +282,8 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
     setTimeout(() => {
       partyDropEl.hidden = true;
       const term = partyInEl.value.trim();
-      if (!term || term.toLowerCase() === partyLine.party_code.toLowerCase()) return;
+      if (!term) { if (partyLine.party_code) clearParty(); return; }
+      if (term.toLowerCase() === partyLine.party_code.toLowerCase()) return;
       const lc = term.toLowerCase();
       const match = _partyRows.find(r => r.code.toLowerCase() === lc || r.name.toLowerCase() === lc);
       if (match) {
@@ -286,11 +309,42 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
     partyLine.party_code     = code;
     partyLine.party_name     = name;
 
-    // Resolve account name for the control account
+    // Resolve account name for the control account, then show it with the balance
+    partyNameEl.textContent = name;
     resolveAcctName(ctrl).then(n => {
       partyLine.account_name = n;
       renderLines();
+      showPartyInfo(type, code, ctrl, n);
     });
+  }
+
+  function clearParty(): void {
+    const keepUid = partyLine.uid;
+    partyLine = makeLine(true);
+    partyLine.uid = keepUid;
+    partyInEl.value = '';
+    partyNameEl.textContent = '';
+    renderLines(); updateTotals();
+  }
+
+  /** "Control: 1041101 Sundry Debtors · Outstanding: Rs 45,000.00" under the party box. */
+  async function showPartyInfo(type: string, code: string, ctrl: string, ctrlName: string): Promise<void> {
+    const base = `${partyLine.party_name}  ·  Control: ${ctrl} ${ctrlName}`;
+    partyNameEl.textContent = base;
+    try {
+      // Opening balance before tomorrow = balance as of today (posted only)
+      const t = new Date(); t.setDate(t.getDate() + 1);
+      const tomorrow = t.toISOString().slice(0, 10);
+      const rows = await rpc<any[]>('get_ledger', {
+        ...ctx(), p_mode: 'party', p_from: tomorrow, p_to: tomorrow,
+        p_account_no: null, p_party_type: type, p_party_code: code, p_status: 'posted',
+      });
+      if (partyLine.party_code !== code) return;   // party changed meanwhile
+      const bal = Number(rows?.[0]?.running_balance ?? 0);
+      const txt = Math.abs(bal) < 0.005 ? 'Nothing outstanding'
+        : bal > 0 ? `Outstanding: Rs ${fmt(bal)}` : `Advance: Rs ${fmt(-bal)}`;
+      partyNameEl.textContent = `${base}  ·  ${txt}`;
+    } catch { /* balance is only a help */ }
   }
 
   async function fetchHeaderParty(term: string): Promise<void> {
@@ -341,12 +395,16 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
   // Last-fetched rows, kept so blur-commit (below) can accept an exact typed
   // match without requiring a click — mirrors attachLookup's onBlur behaviour.
   let _bankRows: { value: string; label: string }[] = [];
+  const _tagHasAccounts: Record<string, boolean> = {};
 
   bankInEl.addEventListener('input', () => {
     clearTimeout(bankTimer);
     bankTimer = setTimeout(() => fetchBankDrop(bankInEl.value.trim()), 280);
   });
-  bankInEl.addEventListener('focus', () => fetchBankDrop(bankInEl.value.trim()));
+  bankInEl.addEventListener('focus', () => {
+    if (!modeEl.value) { showAlert(el, p, `Please select the ${cfg.modeLabel.toLowerCase()} first.`, 'warning'); modeEl.focus(); return; }
+    fetchBankDrop(bankInEl.value.trim());
+  });
   bankInEl.addEventListener('blur',  () => {
     setTimeout(() => {
       bankDropEl.hidden = true;
@@ -377,7 +435,15 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
   async function fetchBankDrop(term: string): Promise<void> {
     try {
-      const res = await lookupData('accounts_by_purpose', term, 'purpose=eq.BANK_CASH');
+      // Accounts tagged for the chosen mode (CASH / BANK / DIGITAL). A tenant that
+      // has no account with that tag yet still uses the older BANK_CASH list.
+      const tag = ({ Cash: 'CASH', Bank: 'BANK', Digital: 'DIGITAL' } as Record<string, string>)[modeEl.value] ?? 'BANK_CASH';
+      if (!(tag in _tagHasAccounts)) {
+        const probe = await lookupData('accounts_by_purpose', '', `purpose=eq.${tag}`);
+        _tagHasAccounts[tag] = probe.rows.length > 0;
+      }
+      const useTag = _tagHasAccounts[tag] ? tag : 'BANK_CASH';
+      const res = await lookupData('accounts_by_purpose', term, `purpose=eq.${useTag}`);
       _bankRows = res.rows.map(r => ({ value: r.value, label: r.label }));
       if (!res.rows.length) { bankDropEl.hidden = true; return; }
 
@@ -433,8 +499,9 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
   // ── Compute bank line ──────────────────────────────────────────────────────
   function computeBankLine(): void {
-    const nonBankDr = partyLine.debit  + midLines.reduce((s, l) => s + (l.debit  || 0), 0);
-    const nonBankCr = partyLine.credit + midLines.reduce((s, l) => s + (l.credit || 0), 0);
+    const pl = partyLine.party_code ? partyLine : null;
+    const nonBankDr = (pl?.debit  ?? 0) + midLines.reduce((s, l) => s + (l.debit  || 0), 0);
+    const nonBankCr = (pl?.credit ?? 0) + midLines.reduce((s, l) => s + (l.credit || 0), 0);
     const net = nonBankDr - nonBankCr;
     bankLine.credit = Math.max(0,  net);
     bankLine.debit  = Math.max(0, -net);
@@ -444,7 +511,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
   function renderLines(): void {
     const wrap     = q<HTMLElement>(el, `#${p}-lines-wrap`);
-    const allLines = [partyLine, ...midLines, bankLine];
+    const allLines = activeLines();
 
     wrap.innerHTML = `
       <table class="data-table" style="min-width:860px;table-layout:fixed">
@@ -488,6 +555,11 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
     computeBankLine();
     refreshBankAmounts();
     updateTotals();
+  }
+
+  /** Party line only when a party is picked (blank party = expense voucher). */
+  function activeLines(): LineState[] {
+    return partyLine.party_code ? [partyLine, ...midLines, bankLine] : [...midLines, bankLine];
   }
 
   function rowHtml(l: LineState): string {
@@ -565,7 +637,9 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
       <!-- Debit -->
       <td style="padding:6px 8px;vertical-align:top">
-        ${isBank
+        ${isParty && cfg.partySide !== 'debit'
+          ? `<span style="color:var(--muted);font-size:.85rem;line-height:2">—</span>`
+          : isBank
           ? `<div class="${p}-dr-val" style="font-family:monospace;text-align:right;
                padding:5px 0;font-size:.85rem;color:var(--text)">
                ${bankLine.debit ? fmt(bankLine.debit) : '—'}
@@ -578,7 +652,9 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
       <!-- Credit -->
       <td style="padding:6px 8px;vertical-align:top">
-        ${isBank
+        ${isParty && cfg.partySide !== 'credit'
+          ? `<span style="color:var(--muted);font-size:.85rem;line-height:2">—</span>`
+          : isBank
           ? `<div class="${p}-cr-val" style="font-family:monospace;text-align:right;
                padding:5px 0;font-size:.85rem;color:var(--text)">
                ${bankLine.credit ? fmt(bankLine.credit) : '—'}
@@ -756,7 +832,10 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
     line: LineState, input: HTMLInputElement, drop: HTMLElement, term: string
   ): Promise<void> {
     try {
-      const result = await lookupData('accounts', term);
+      const all = await lookupData('accounts', term);
+      // Control accounts are left out here: a party goes in the "${cfg.partyLabel}" box,
+      // which picks its control account automatically. (JV keeps them.)
+      const result = { ...all, rows: all.rows.filter(r => !r.row['requires_party']) };
       _acctRowsByUid.set(line.uid, result.rows.map(r => ({
         value: r.value, label: r.label,
         req: r.row['requires_party'] as boolean, ptype: String(r.row['party_type'] ?? ''),
@@ -868,7 +947,7 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
 
   // ── Live totals ────────────────────────────────────────────────────────────
   function updateTotals(): void {
-    const allLines = [partyLine, ...midLines, bankLine];
+    const allLines = activeLines();
     const dr   = allLines.reduce((s, l) => s + (l.debit  || 0), 0);
     const cr   = allLines.reduce((s, l) => s + (l.credit || 0), 0);
     const diff = dr - cr;
@@ -893,18 +972,25 @@ async function buildView(el: HTMLElement, cfg: VConfig): Promise<void> {
     if (saving) return;
 
     // Validate header
-    if (!partyInEl.value.trim())  { showAlert(el, p, 'Please select a party.', 'error'); return; }
+    const hasParty = !!partyLine.party_code;
+    if (partyInEl.value.trim() && !hasParty) { showAlert(el, p, 'Select the party from the list, or clear the box for an expense.', 'error'); return; }
     if (!modeEl.value)            { showAlert(el, p, `Please select a ${cfg.modeLabel.toLowerCase()}.`, 'error'); return; }
     if (!bankLine.account_no)     { showAlert(el, p, 'Please select the cash / bank account.', 'error'); return; }
-    if (!partyLine.account_no)    { showAlert(el, p, 'Party control account not found — re-select the party.', 'error'); return; }
-    if (!partyLine.debit && !partyLine.credit) {
-      showAlert(el, p, 'Enter the party amount (Dr or Cr) on the party line.', 'error'); return;
+    if (hasParty && !partyLine.account_no) { showAlert(el, p, 'Party control account not found — re-select the party.', 'error'); return; }
+    const sideWord = cfg.partySide === 'debit' ? 'Debit' : 'Credit';
+    if (hasParty && !partyLine[cfg.partySide]) {
+      showAlert(el, p, `Enter the party amount in the ${sideWord} column of the party line.`, 'error'); return;
     }
+    if (!hasParty && !midLines.some(l => l.account_no.trim() && (l.debit || l.credit))) {
+      showAlert(el, p, 'Pick a party, or add a line with the expense / income account and amount.', 'error'); return;
+    }
+    const blankAmt = midLines.find(l => l.account_no.trim() && !l.debit && !l.credit);
+    if (blankAmt) { showAlert(el, p, `Enter an amount for account ${escHtml(blankAmt.account_no)}, or remove that line.`, 'error'); return; }
 
     computeBankLine();
 
     // Build payload lines (exclude blank mid lines)
-    const allLines = [partyLine, ...midLines.filter(l => l.account_no.trim()), bankLine];
+    const allLines = [...(hasParty ? [partyLine] : []), ...midLines.filter(l => l.account_no.trim()), bankLine];
 
     const dr = allLines.reduce((s, l) => s + (l.debit  || 0), 0);
     const cr = allLines.reduce((s, l) => s + (l.credit || 0), 0);

@@ -2,29 +2,20 @@
  * posted-list.ts — Posted vouchers (read-only).
  * DB: lk_posted_list(p_tenant, p_caller)
  *     get_posted_voucher(p_tenant, p_caller, p_head_id)  → jsonb with .lines[]
+ *
+ * 9 Dec 2026: the Type filter is built from the types actually posted (it was a
+ * fixed list that missed SB / PB), and View opens the shared voucher dialog.
  */
 
-import { listPosted, getPostedVoucher } from '../services/voucher';
+import { listPosted } from '../services/voucher';
+import { openVoucherDetail, voucherTypeName } from '../components/voucher-detail-dialog';
 import type { VoucherRow } from '../services/voucher';
 import { isoToBs } from '../lib/bs-calendar';
 
-const TRAN_TYPES = [
-  { value: '',    label: 'All Types' },
-  { value: 'JV',  label: 'JV'  },
-  { value: 'PV',  label: 'PV'  },
-  { value: 'RV',  label: 'RV'  },
-  { value: 'CV',  label: 'CV'  },
-  { value: 'SV',  label: 'SV'  },
-  { value: 'PUR', label: 'PUR' },
-];
 
 function bsDisplay(iso: string): string {
   const bs = isoToBs(iso);
   return bs ? bs.replace(/\//g, '-') : iso;
-}
-
-function fmt(n: number): string {
-  return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function esc(s: string): string {
@@ -54,8 +45,8 @@ export function init(el: HTMLElement): void {
                  background:var(--surface);color:var(--text)" />
         <button id="pl-search-btn" class="btn btn-secondary">Search</button>
         <button id="pl-clear-btn"  class="btn btn-secondary">Clear</button>
-        <select id="pl-type" class="at-select" style="width:120px">
-          ${TRAN_TYPES.map(t => `<option value="${t.value}">${t.label}</option>`).join('')}
+        <select id="pl-type" class="at-select" style="width:180px">
+          <option value="">All Types</option>
         </select>
         <span id="pl-count" style="margin-left:auto;color:var(--muted);font-size:0.8rem"></span>
       </div>
@@ -67,36 +58,12 @@ export function init(el: HTMLElement): void {
 
     </div>
 
-    <!-- Detail Modal -->
-    <div id="pl-modal" hidden
-      style="position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.45);
-             align-items:flex-start;justify-content:center;
-             padding:40px 16px;overflow-y:auto">
-      <div style="background:var(--surface);border-radius:10px;width:100%;max-width:900px;
-                  box-shadow:0 8px 40px rgba(0,0,0,.3);margin:auto">
-        <div style="display:flex;align-items:center;justify-content:space-between;
-                    padding:14px 20px;border-bottom:1px solid var(--border)">
-          <span id="pl-modal-title"
-            style="font-weight:700;font-size:1rem;color:var(--text);font-family:monospace">
-            Voucher Detail
-          </span>
-          <button id="pl-modal-close" class="btn btn-secondary"
-            style="padding:3px 12px;font-size:.82rem">✕ Close</button>
-        </div>
-        <div id="pl-modal-body" style="padding:20px 24px">
-          <div class="loading-msg">Loading…</div>
-        </div>
-      </div>
-    </div>
   `;
 
   // ── Controls ───────────────────────────────────────────────────────────────
 
   const searchInput = el.querySelector<HTMLInputElement>('#pl-search')!;
   const typeSelect  = el.querySelector<HTMLSelectElement>('#pl-type')!;
-  const modal       = el.querySelector<HTMLElement>('#pl-modal')!;
-  const modalTitle  = el.querySelector<HTMLElement>('#pl-modal-title')!;
-  const modalBody   = el.querySelector<HTMLElement>('#pl-modal-body')!;
 
   el.querySelector('#pl-search-btn')!.addEventListener('click', () => {
     searchTerm = searchInput.value.trim().toLowerCase();
@@ -123,18 +90,6 @@ export function init(el: HTMLElement): void {
     renderTable();
   });
 
-  function closeModal(): void {
-    modal.hidden = true;
-    modal.style.display = '';
-  }
-
-  el.querySelector('#pl-modal-close')!.addEventListener('click', closeModal);
-
-  // Close on backdrop click
-  modal.addEventListener('click', e => {
-    if (e.target === modal) closeModal();
-  });
-
   // ── Load list ──────────────────────────────────────────────────────────────
 
   async function load(): Promise<void> {
@@ -144,6 +99,7 @@ export function init(el: HTMLElement): void {
     try {
       const data = await listPosted() as VoucherRow[];
       allRows = data ?? [];
+      fillTypeFilter();
       renderTable();
     } catch (err: unknown) {
       el.querySelector('#pl-body')!.innerHTML =
@@ -151,6 +107,15 @@ export function init(el: HTMLElement): void {
     } finally {
       loading = false;
     }
+  }
+
+  // Type filter = the voucher types that are actually posted for this tenant.
+  function fillTypeFilter(): void {
+    const types = [...new Set(allRows.map(r => r.tran_type).filter(Boolean))].sort();
+    if (filterType && !types.includes(filterType)) filterType = '';
+    typeSelect.innerHTML = `<option value="">All Types</option>` +
+      types.map(t => `<option value="${esc(t)}">${esc(t)} — ${esc(voucherTypeName(t))}</option>`).join('');
+    typeSelect.value = filterType;
   }
 
   // ── Render table ───────────────────────────────────────────────────────────
@@ -214,146 +179,8 @@ export function init(el: HTMLElement): void {
     `;
 
     tbody.querySelectorAll<HTMLButtonElement>('.pl-view-btn').forEach(btn => {
-      btn.addEventListener('click', () => openDetail(parseInt(btn.dataset['id']!)));
+      btn.addEventListener('click', () => openVoucherDetail(parseInt(btn.dataset['id']!)));
     });
-  }
-
-  // ── Detail modal ───────────────────────────────────────────────────────────
-
-  async function openDetail(headId: number): Promise<void> {
-    modalTitle.textContent  = 'Loading…';
-    modalBody.innerHTML     = '<div class="loading-msg">Loading…</div>';
-    modal.hidden            = false;
-    modal.style.display     = 'flex';
-
-    try {
-      const v = await getPostedVoucher(headId);
-
-      const adDate = (v.voucher_date ?? '').slice(0, 10);
-      const bsDate = adDate ? bsDisplay(adDate) : '';
-      const lines: any[] = Array.isArray(v.lines) ? v.lines : [];
-
-      let totalDr = 0;
-      let totalCr = 0;
-      lines.forEach(l => {
-        totalDr += Number(l.debit  ?? 0);
-        totalCr += Number(l.credit ?? 0);
-      });
-
-      const diff = Math.abs(totalDr - totalCr);
-
-      modalTitle.textContent = `${v.voucher_no ?? ''} — ${v.tran_type ?? ''}`;
-
-      modalBody.innerHTML = `
-        <!-- Header grid -->
-        <div style="display:grid;grid-template-columns:140px 1fr 140px 1fr;
-                    gap:6px 20px;margin-bottom:20px;font-size:.875rem">
-
-          <span style="font-weight:700;color:var(--muted)">Voucher No</span>
-          <span style="font-family:monospace">${esc(v.voucher_no ?? '')}</span>
-          <span style="font-weight:700;color:var(--muted)">Date (BS)</span>
-          <span>${bsDate}</span>
-
-          <span style="font-weight:700;color:var(--muted)">Type</span>
-          <span>
-            <span class="badge badge-posted" style="font-size:.7rem">${esc(v.tran_type ?? '')}</span>
-          </span>
-          <span style="font-weight:700;color:var(--muted)">Date (AD)</span>
-          <span>${adDate}</span>
-
-          <span style="font-weight:700;color:var(--muted)">Description</span>
-          <span style="grid-column:2 / -1">${esc(v.description ?? '')}</span>
-
-          ${v.footer_note ? `
-            <span style="font-weight:700;color:var(--muted)">Note</span>
-            <span style="grid-column:2 / -1">${esc(v.footer_note)}</span>
-          ` : ''}
-        </div>
-
-        <!-- Lines -->
-        <div style="overflow-x:auto">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th style="width:120px">Account</th>
-                <th style="width:110px">Party</th>
-                <th>Line Description</th>
-                <th style="width:120px;text-align:right">Debit</th>
-                <th style="width:120px;text-align:right">Credit</th>
-                <th style="width:100px">Cost Centre</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${lines.length ? lines.map(l => `
-                <tr>
-                  <td style="font-family:monospace;font-size:.82rem;vertical-align:top">
-                    ${esc(l.account_no ?? '')}
-                    ${l.account_name
-                      ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px">${esc(l.account_name)}</div>`
-                      : ''}
-                  </td>
-                  <td style="font-size:.82rem;vertical-align:top">
-                    ${esc(l.party_code ?? '')}
-                    ${l.party_name
-                      ? `<div style="font-size:.7rem;color:var(--muted);margin-top:2px">${esc(l.party_name)}</div>`
-                      : ''}
-                  </td>
-                  <td style="font-size:.82rem;color:var(--text)">${esc(l.description ?? '')}</td>
-                  <td style="text-align:right;font-family:monospace;font-size:.85rem">
-                    ${Number(l.debit)  ? fmt(Number(l.debit))  : ''}
-                  </td>
-                  <td style="text-align:right;font-family:monospace;font-size:.85rem">
-                    ${Number(l.credit) ? fmt(Number(l.credit)) : ''}
-                  </td>
-                  <td style="font-size:.82rem;color:var(--muted)">${esc(l.cost_centre_code ?? '')}</td>
-                </tr>
-              `).join('') : `
-                <tr>
-                  <td colspan="6" style="text-align:center;color:var(--muted);padding:12px">
-                    No line items found.
-                  </td>
-                </tr>
-              `}
-            </tbody>
-            <tfoot>
-              <tr style="border-top:2px solid var(--border);background:var(--bg)">
-                <td colspan="3"
-                  style="text-align:right;font-weight:600;color:var(--muted);
-                         font-size:.8rem;padding:6px 8px">
-                  Totals
-                </td>
-                <td style="text-align:right;font-family:monospace;font-weight:700;
-                           font-size:.9rem;padding:6px 8px;color:var(--text)">
-                  ${fmt(totalDr)}
-                </td>
-                <td style="text-align:right;font-family:monospace;font-weight:700;
-                           font-size:.9rem;padding:6px 8px;color:var(--text)">
-                  ${fmt(totalCr)}
-                </td>
-                <td></td>
-              </tr>
-              ${diff > 0.001 ? `
-                <tr>
-                  <td colspan="3"
-                    style="text-align:right;font-size:.78rem;color:#b91c1c;padding:3px 8px">
-                    Difference
-                  </td>
-                  <td colspan="2"
-                    style="text-align:right;font-family:monospace;font-size:.78rem;
-                           color:#b91c1c;padding:3px 8px">
-                    ${fmt(diff)}
-                  </td>
-                  <td></td>
-                </tr>
-              ` : ''}
-            </tfoot>
-          </table>
-        </div>
-      `;
-    } catch (err: unknown) {
-      modalBody.innerHTML =
-        `<div class="error-msg">${err instanceof Error ? err.message : 'Failed to load voucher detail'}</div>`;
-    }
   }
 
   // ── Bootstrap ──────────────────────────────────────────────────────────────

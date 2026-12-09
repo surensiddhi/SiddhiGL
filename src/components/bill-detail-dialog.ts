@@ -6,6 +6,10 @@
 
 import { billGet, billLinesGet } from '../services/bill';
 import { toBS, fmt, escHtml } from '../lib/ui-helpers';
+import { rpc } from '../lib/rpc';
+import { ctx } from '../lib/session';
+import { invoiceHtml, openPrintWindow, writeAndPrint, billPrintNext, copyLabelFor } from '../lib/bill-print';
+import type { BillHead, BillLine } from '../services/bill';
 
 const TYPE_NAME: Record<string, string> = {
   SB: 'Sale Bill', PB: 'Purchase Bill', SR: 'Sales Return', PR: 'Purchase Return',
@@ -27,7 +31,10 @@ export async function openBillDetail(id: number, partyName = ''): Promise<void> 
       <div style="display:flex;align-items:center;justify-content:space-between;
                   padding:14px 20px;border-bottom:1px solid var(--border)">
         <span id="bdd-title" style="font-weight:700;font-size:1rem;color:var(--text);font-family:monospace">Bill Detail</span>
-        <button id="bdd-close" class="btn btn-secondary" style="padding:3px 12px;font-size:.82rem">✕ Close</button>
+        <span style="display:flex;gap:8px">
+          <button id="bdd-print" class="btn btn-secondary" style="padding:3px 12px;font-size:.82rem" hidden>Print</button>
+          <button id="bdd-close" class="btn btn-secondary" style="padding:3px 12px;font-size:.82rem">✕ Close</button>
+        </span>
       </div>
       <div id="bdd-body" style="padding:20px 24px"></div>
     </div>`;
@@ -46,6 +53,14 @@ export async function openBillDetail(id: number, partyName = ''): Promise<void> 
     if (!h) { body.innerHTML = '<div class="error-msg">Bill not found</div>'; return; }
 
     title.textContent = `${h.bill_no} — ${TYPE_NAME[h.bill_type] ?? h.bill_type}`;
+
+    // Reprint: posted Sales Bills only. Each print is logged and marked
+    // "COPY OF ORIGINAL - n" (IRD). Purchase bills: the supplier's bill is the original.
+    if (h.bill_type === 'SB' && h.status === 'posted') {
+      const printBtn = modal.querySelector<HTMLButtonElement>('#bdd-print')!;
+      printBtn.hidden = false;
+      printBtn.addEventListener('click', () => { void reprintSalesBill(h, lines, partyName); });
+    }
     const gross = lines.reduce((s, l) => s + N(l.qty) * N(l.rate), 0);
     const lineDisc = lines.reduce((s, l) => s + N(l.discount_amount), 0);
 
@@ -132,3 +147,49 @@ function totRow(label: string, v: number, bold = false): string {
     </tr>`;
 }
 
+
+/** Prints a saved Sales Bill with its logged copy number. */
+async function reprintSalesBill(h: BillHead, lines: BillLine[], partyName: string): Promise<void> {
+  const w = openPrintWindow();   // from the click, before any await (pop-up blocker)
+  if (!w) { alert('Please allow pop-ups for this site to print the bill.'); return; }
+  try {
+    const [company, parties] = await Promise.all([
+      rpc<any>('get_company_config', ctx()),
+      h.party_code
+        ? rpc<any[]>('list_parties', { ...ctx(), p_party_type: h.party_type, p_status: 'all', p_term: h.party_code })
+        : Promise.resolve([] as any[]),
+    ]);
+    const pr = (parties ?? []).find(r => r.party_code === h.party_code);
+    const printNo = await billPrintNext(h.id);
+
+    const sumAmt = lines.reduce((s, l) => s + N(l.amount), 0);
+    writeAndPrint(w, invoiceHtml({
+      title: 'TAX INVOICE', partyLabel: 'Bill To (Customer)', isSalesSide: true,
+      company: company ?? { company_name: '' },
+      billNo: h.bill_no, billDate: h.bill_date,
+      billDateNep: h.bill_date_nep ? h.bill_date_nep.replace(/\//g, '-') : toBS(h.bill_date),
+      party: h.party_code
+        ? { name: pr?.party_name ?? partyName ?? h.party_code, code: h.party_code,
+            mobile: pr?.mobile ?? null, tax_number: pr?.tax_number ?? null }
+        : null,
+      paymentText: h.payment_mode !== 'Credit'
+        ? `${h.payment_mode}${h.bank_account_no ? ` — ${h.bank_account_no}` : ''}` : '',
+      dueDate: h.payment_mode === 'Credit' ? h.due_date : null,
+      lines: lines.map(l => ({
+        hs_code: l.hs_code, item_code: l.item_code, item_name: l.item_name, description: l.description,
+        taxable: l.taxable, qty: N(l.qty), rate: N(l.rate), amount: N(l.amount),
+      })),
+      totals: {
+        gross: h.gross_amount != null ? N(h.gross_amount) : sumAmt,
+        disc: N(h.discount_amount), nonTaxable: N(h.non_taxable_amount),
+        taxable: N(h.taxable_amount), vat: N(h.vat_amount), grand: N(h.total_amount),
+      },
+      vatPct: N(company?.vat_pct), pricesIncludeVat: !!(h as any).prices_include_vat,
+      narration: h.narration, footerNote: h.footer_note,
+      copyLabel: copyLabelFor(printNo),
+    }));
+  } catch (err) {
+    w.close();
+    alert(`Bill not printed: ${err instanceof Error ? err.message : err}`);
+  }
+}
