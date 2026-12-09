@@ -46,7 +46,7 @@ const RULES = {
 };
 [
   'account_title', 'adj_list', 'ap_list', 'ap_save', 'ap_set_active', 'approve_voucher',
-  'bill_get', 'bill_lines_get', 'bill_list', 'bill_vat_register', 'bill_void',
+  'bill_get', 'bill_lines_get', 'bill_list', 'bill_print_next', 'bill_vat_register', 'bill_void',
   'bill_request_cancel', 'bill_request_decide', 'bill_request_list', 'bill_request_post',
   'save_billing_controls', 'save_simple_mode',
   'cc_list', 'cc_save', 'cc_set_active', 'clear_sample_data', 'dashboard_summary',
