@@ -9,7 +9,10 @@
  * Opened from the Inventory menu, or from Item Master's In / Out button
  * (#item-ledger?item=CODE — the item is filled in and fetched straight away).
  *
- * RPC: item_trans_list(p_tenant, p_caller, p_item_code, p_from, p_to)
+ * 10 Dec 2026: Location filter. "All locations" = whole company (transfers
+ * between locations left out); one location = its own in / out incl. transfers.
+ *
+ * RPC: item_trans_list_loc(p_tenant, p_caller, p_item_code, p_from, p_to, p_location)
  */
 
 import { rpc } from '../../lib/rpc';
@@ -19,6 +22,7 @@ import { isoToBs, bsToIso } from '../../lib/bs-calendar';
 import { todayIso, fmt, escHtml, escAttr, q } from '../../lib/ui-helpers';
 import { exportAoaToXlsx } from '../../lib/excel-export';
 import { openBillDetail } from '../../components/bill-detail-dialog';
+import { locationList } from '../../services/location';
 
 interface Row {
   seq:        number;
@@ -38,6 +42,8 @@ interface Row {
 
 const TYPE_NAME: Record<string, string> = {
   PB: 'Purchase', SB: 'Sale', SR: 'Sales Return', PR: 'Purchase Return', IMP: 'Import',
+  OPEN: 'Opening Stock', ADJ_LOSS: 'Lost', ADJ_DAMAGE: 'Damaged',
+  TRF_IN: 'Transfer In', TRF_OUT: 'Transfer Out',
 };
 
 const N = (v: unknown) => Number(v ?? 0);
@@ -83,6 +89,8 @@ export async function init(el: HTMLElement): Promise<void> {
             box-shadow:0 4px 14px rgba(0,0,0,.14);max-height:260px;overflow-y:auto"></div>
         </div>
         <span id="il-item-info" style="color:var(--muted);font-size:.82rem"></span>
+        <label style="${LBL};margin-left:12px">Location</label>
+        <select id="il-loc" style="${IN};width:220px"><option value="">All locations</option></select>
       </div>
 
       <div style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:8px 12px;align-items:center;
@@ -121,6 +129,11 @@ export async function init(el: HTMLElement): Promise<void> {
   const toAD     = q<HTMLInputElement>(el, '#il-to-ad');
   const rangeLbl = q<HTMLElement>(el, '#il-range');
   const bodyEl   = q<HTMLElement>(el, '#il-body');
+  const locSel   = q<HTMLSelectElement>(el, '#il-loc');
+  locationList(true).then(list => {
+    locSel.innerHTML = '<option value="">All locations</option>' + (list ?? []).map(l =>
+      `<option value="${escAttr(l.code)}">${escHtml(l.name)} (${escHtml(l.code)})</option>`).join('');
+  }).catch(() => { /* filter stays at All locations */ });
 
   let item: { code: string; name: string; unit: string } | null = null;
   let rows: Row[] = [];
@@ -241,10 +254,11 @@ export async function init(el: HTMLElement): Promise<void> {
 
     bodyEl.innerHTML = '<div class="loading-msg">Loading…</div>';
     try {
-      rows = await rpc<Row[]>('item_trans_list', {
+      rows = await rpc<Row[]>('item_trans_list_loc', {
         ...ctx(), p_item_code: item.code, p_from: fromAD.value, p_to: toAD.value,
+        p_location: locSel.value || null,
       }) ?? [];
-      rangeLbl.textContent = `${item.code} — ${item.name} · ${fromBS.value} to ${toBS.value}`;
+      rangeLbl.textContent = `${item.code} — ${item.name} · ${locSel.value || 'All locations'} · ${fromBS.value} to ${toBS.value}`;
       render();
     } catch (err) {
       bodyEl.innerHTML = `<div class="error-msg">${err instanceof Error ? err.message : 'Failed to load'}</div>`;
@@ -329,7 +343,7 @@ export async function init(el: HTMLElement): Promise<void> {
     const t = totals();
     const aoa: (string | number | null)[][] = [
       ['Item Ledger (Stock In/Out)'],
-      [`${item.code} — ${item.name}${item.unit ? ` (${item.unit})` : ''}`],
+      [`${item.code} — ${item.name}${item.unit ? ` (${item.unit})` : ''} · ${locSel.value || 'All locations'}`],
       [`${fromBS.value} to ${toBS.value}  (${fromAD.value} to ${toAD.value})`],
       [],
       ['Date (Nep)', 'Date (Eng)', 'Bill / Ref No', 'Type', 'Party / Reason', 'In', 'Out', 'Balance', 'Rate', 'Value'],

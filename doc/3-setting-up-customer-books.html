@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setting up a customer's books — SiddhiGL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F3EA; --card:#FFFFFF; --ink:#26201A; --ink-soft:#6B6154; --line:#E5DCCB;
+  --sindoor:#B45309; --sindoor-soft:#FBEBD3; --brass:#0B6A9E; --brass-soft:#E1EEF6;
+  --ok:#2E7D51; --ok-soft:#E3F1E8; --warn:#A0600A; --warn-soft:#FBEFD9; --bad:#B23A3A; --bad-soft:#F8E1E1;
+  --code-bg:#F1EADC;
+  --font:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#16130F; --card:#211C16; --ink:#EFE6D8; --ink-soft:#B3A590; --line:#3A3027;
+    --sindoor:#F0A33C; --sindoor-soft:#3A2A12; --brass:#7CC0EA; --brass-soft:#17303F;
+    --ok:#6CC38F; --ok-soft:#1C3326; --warn:#E3A84E; --warn-soft:#3A2C14; --bad:#EB7C7C; --bad-soft:#3B1E1E;
+    --code-bg:#2B241C;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--sindoor)}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px;word-break:break-word}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+.bar a{text-decoration:none;font-weight:600}
+.bar button{font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:26px 20px 70px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:26px}
+.hero .no{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.hero h1{margin:2px 0 4px;font-size:27px;color:var(--sindoor);line-height:1.25}
+.hero p{margin:6px 0;color:var(--ink-soft)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--brass-soft);color:var(--brass);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.grey{background:var(--code-bg);color:var(--ink-soft)}
+h2{font-size:21px;margin:34px 0 8px;padding-top:6px;border-top:3px solid var(--sindoor);display:inline-block}
+h3{font-size:16px;margin:22px 0 6px}
+.lead{color:var(--ink-soft);margin:2px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+.callout{border-left:4px solid var(--brass);background:var(--brass-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.red{border-color:var(--bad);background:var(--bad-soft)}
+.callout.green{border-color:var(--ok);background:var(--ok-soft)}
+.callout.amber{border-color:var(--warn);background:var(--warn-soft)}
+.callout b:first-child{display:block;margin-bottom:2px}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--code-bg);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.k{font-weight:600}
+ol,ul{padding-left:22px} li{margin:3px 0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+.steps>li{counter-increment:s;position:relative;padding:2px 0 16px 44px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--sindoor);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps>li>b:first-child{display:block;font-size:16px}
+.see{display:block;margin-top:4px;padding:5px 10px;border-radius:6px;background:var(--ok-soft);color:var(--ok);font-size:14px}
+.see::before{content:"You should see: ";font-weight:700}
+figure{margin:10px 0 4px}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}
+figcaption{font-size:12.5px;color:var(--ink-soft);margin-top:4px}
+.small{font-size:13px;color:var(--ink-soft)}
+/* forms */
+.form .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-bottom:10px}
+.form .row.one{grid-template-columns:1fr}
+.form .row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form label.f{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft)}
+.form input[type=text],.form textarea{width:100%;border:none;border-bottom:1.5px solid var(--ink-soft);background:transparent;color:var(--ink);font:inherit;padding:5px 2px;border-radius:0}
+.form input[type=text]:focus,.form textarea:focus{outline:none;border-bottom-color:var(--sindoor)}
+.form textarea{resize:vertical;min-height:54px;border:1.5px solid var(--line);border-radius:6px;padding:6px 8px}
+.tick{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.tick:last-child{border-bottom:none}
+.tick input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--sindoor)}
+.tick span small{display:block;color:var(--ink-soft);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 20px;padding:4px 0}
+.opts label{display:flex;gap:6px;align-items:center}
+.opts input{accent-color:var(--sindoor)}
+.sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:640px){.form .row,.form .row.three,.sign{grid-template-columns:1fr} main{padding:18px 14px 60px}}
+@media print{
+  @page{size:A4;margin:14mm}
+  :root{--paper:#fff;--card:#fff;--ink:#000;--ink-soft:#444;--line:#bbb;--sindoor:#8a3f06;--brass:#0B6A9E;
+        --ok-soft:#fff;--warn-soft:#fff;--bad-soft:#fff;--brass-soft:#fff;--code-bg:#f2f2f2;--sindoor-soft:#fff}
+  body{font-size:11.5pt;line-height:1.4}
+  .bar,.noprint{display:none!important}
+  main{max-width:none;padding:0}
+  .hero{border:none;padding:0;margin-bottom:10px} .hero h1{font-size:18pt}
+  .card{break-inside:avoid;padding:8px 12px;margin:8px 0}
+  h2{font-size:13pt;margin:14px 0 4px;display:block;width:fit-content;break-after:avoid;page-break-after:avoid} .steps>li{break-inside:avoid}
+  .callout{break-inside:avoid;border:1px solid #999;border-left-width:4px}
+  a{color:inherit;text-decoration:none}
+  body.compact{font-size:9.5pt;line-height:1.3}
+  body.compact .hero p,body.compact .hero .meta,body.compact .lead{display:none}
+  body.compact .hero h1{font-size:15pt;margin:0} body.compact .hero{margin-bottom:4px}
+  body.compact h2{font-size:10.5pt;margin:8px 0 2px;border-top-width:2px;padding-top:2px}
+  body.compact .card{padding:5px 10px;margin:4px 0;border-radius:6px}
+  body.compact .form .row{gap:4px 14px;margin-bottom:4px}
+  body.compact .form label.f{font-size:7.5pt}
+  body.compact .form input[type=text]{padding:7px 2px 1px}
+  body.compact .tick{padding:2.5px 0} body.compact .tick input{width:12px;height:12px;margin-top:2px}
+  body.compact .tick span small{font-size:8pt;display:inline;margin-left:6px}
+  body.compact .callout{padding:4px 10px;margin:4px 0}
+  body.compact th,body.compact td{padding:3px 8px}
+  body.compact .form textarea{min-height:34px}
+  body.compact .sign{gap:10px} body.compact .small{display:none}
+}
+/* screenshot placeholders */
+.shot{margin:10px 0 6px}
+.shot-box{border:2px dashed var(--ink-soft);border-radius:10px;background:var(--code-bg);color:var(--ink-soft);padding:16px 14px;text-align:center;font-size:13.5px;line-height:1.45}
+.shot-box b{display:block;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--warn);margin-bottom:2px}
+h2[id]{scroll-margin-top:12px}
+.steps>li ol{margin:6px 0}
+@media print{.shot-box{padding:8px 10px}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="index.html">&larr; SiddhiGL documents</a>
+  <button onclick="window.print()">Print or save as PDF</button>
+</div>
+<main>
+<div class="hero">
+  <div class="no">Document 3</div>
+  <h1>Setting up a customer's books</h1>
+  <p>Everything between registering the customer and the go-live checklist: company details, settings, accounts, customers and suppliers, items, opening balances and users. Follow the parts in order.</p>
+  <div class="meta">
+    <span class="pill">For: support staff, with the customer's admin</span>
+    <span class="pill grey">Last checked 9 Oct 2026</span>
+    <span class="pill warn">Draft: screenshots to be added</span>
+  </div>
+</div>
+
+<div class="callout amber"><b>This document has no screenshots yet.</b>Each dashed box marked "Screenshot to be added" shows where a picture will go. They will be taken from the <code>DEMO</code> customer. The steps were written from the program itself and are complete without the pictures.</div>
+
+<h2>Before you start</h2>
+<div class="card">
+  <label class="tick"><input type="checkbox"><span>The customer is registered and you have the customer code.<small>Document <a href="2-register-new-customer.html">2. Registering a new customer</a>, and part G of the intake form.</small></span></label>
+  <label class="tick"><input type="checkbox"><span>The customer's admin has signed in once and set their own password.<small>Admin console → Customers: "Admin signed in" shows a date.</small></span></label>
+  <label class="tick"><input type="checkbox"><span>You have the filled <a href="1-customer-intake-form.html">intake form</a>.<small>You need parts A, B, D and E.</small></span></label>
+  <label class="tick"><input type="checkbox"><span>You have the customer's lists: customers, suppliers, items, and the trial balance as of the start date with what each customer owes and what is owed to each supplier. For a customer who tracks stock, also the stock count as of the start date with the cost of each item.<small>Excel is best. Without the trial balance you can do everything except Part F.</small></span></label>
+  <label class="tick"><input type="checkbox"><span>The customer's admin is with you, in person or on a screen share.<small>All the work is done on the admin's login. Support staff have no login of their own inside a customer's books.</small></span></label>
+</div>
+
+<h2>The order of work</h2>
+<div class="tbl"><table>
+<tr><th>Part</th><th>What you do</th><th>Where</th><th>Who needs it</th></tr>
+<tr><td class="k"><a href="#a">A</a></td><td>Company details</td><td>Administration → Setup Wizard</td><td>Everyone</td></tr>
+<tr><td class="k"><a href="#b">B</a></td><td>VAT, credit days and other settings</td><td>Administration → Settings</td><td>Everyone</td></tr>
+<tr><td class="k"><a href="#c">C</a></td><td>Real account names, extra accounts</td><td>Accounting Setup → Accounts</td><td>Everyone</td></tr>
+<tr><td class="k"><a href="#d">D</a></td><td>Customers and suppliers</td><td>Parties → Parties</td><td>Everyone</td></tr>
+<tr><td class="k"><a href="#e">E</a></td><td>Items, HS codes, prices</td><td>Inventory</td><td>Trading customers. Service customers only if they bill by item.</td></tr>
+<tr><td class="k"><a href="#f">F</a></td><td>Opening balances and opening stock</td><td>Vouchers → Journal Voucher, then Inventory → Opening Stock</td><td>Everyone who had books before. Opening stock only if they track stock.</td></tr>
+<tr><td class="k"><a href="#g">G</a></td><td>Clear sample data, finish the wizard</td><td>Administration → Setup Wizard</td><td>Everyone</td></tr>
+<tr><td class="k"><a href="#h">H</a></td><td>Users</td><td>Administration → Users &amp; Roles</td><td>Everyone</td></tr>
+</table></div>
+<p class="small">You can stop after any part and continue another day. Everything saved stays saved, and the Setup Wizard remembers the step you were on.</p>
+
+<div class="callout red"><b>Three rules for the whole setup</b>
+<ol style="margin:4px 0 0">
+  <li><b>Codes are permanent, names are not.</b> An account number, a party code and an item code cannot be changed after saving. A name can be changed any time.</li>
+  <li><b>Never click "Start Over"</b> on the last step of the Setup Wizard. It removes the accounts, account types, items and cost centres of this customer.</li>
+  <li><b>Do not use the sample records in a bill.</b> "Sample Item", "Sample Customer" and "Sample Supplier" are removed in Part G, and they can only be removed if they were never used.</li>
+</ol></div>
+
+<h2 id="a">Part A. Company details</h2>
+<p class="lead">The Setup Wizard has seven steps shown as buttons across the top. You use the first six now and come back for the last one in Part G.</p>
+<ol class="steps">
+<li><b>Sign in to the customer's books</b>
+  The admin opens <code>https://siddhigl-web.pages.dev</code> and signs in with the Tenant ID (the customer code), username <code>admin</code> and their own password.
+  <figure class="shot"><div class="shot-box"><b>Screenshot 1 to be added</b>The SiddhiGL sign-in screen with Tenant ID, Username and Password.</div></figure>
+</li>
+<li><b>Open the Setup Wizard</b>
+  In the left menu click <b>Administration</b>, then <b>Setup Wizard</b>.
+  <span class="see">"Business Type: Trading…" or "Business Type: Service…" at the top, and "Status: In progress".</span>
+  <div class="callout amber"><b>Is the Business Type what the intake form says?</b>If it is wrong, stop here and tell Suren the customer code. Do not try to change it yourself.</div>
+  <figure class="shot"><div class="shot-box"><b>Screenshot 2 to be added</b>The Setup Wizard: Business Type line, the seven step buttons, and the Company Setup step.</div></figure>
+</li>
+<li><b>Fill in Company Setup</b>
+  <div class="tbl"><table>
+  <tr><th>Box</th><th>What to type</th></tr>
+  <tr><td class="k">Company name</td><td>Already filled. Check it against the PAN/VAT certificate.</td></tr>
+  <tr><td class="k">Fiscal year start (Nep)</td><td>The first day of the fiscal year in Nepali date, as year/month/day. For fiscal year 2083/84 type <code>2083/04/01</code>. This box is empty for a new customer and must be filled.</td></tr>
+  <tr><td class="k">PAN / VAT no</td><td>From the intake form, part A.</td></tr>
+  <tr><td class="k">Phone</td><td>From the intake form, part A.</td></tr>
+  <tr><td class="k">Address</td><td>From the intake form, part A. It prints on bills.</td></tr>
+  <tr><td class="k">Track stock quantity by default for new items</td><td>Trading customers only. Ticked for "Trading, tracks stock", not ticked for "Trading, no stock". It can be changed later.</td></tr>
+  </table></div>
+  Click <b>Save &amp; Next</b>.
+  <span class="see">the Account Types step, and a tick on the "Company Setup" button.</span>
+</li>
+<li><b>Account Types: read, and normally change nothing</b>
+  This is the list of kinds of account the customer starts with. Read down it with the admin. Click <b>Save &amp; Next</b>.
+  <div class="callout"><b>If a kind of account is missing</b>In the "Add Type" box on the right: choose the <b>Parent</b> first (the code is then suggested for you), type a <b>Description</b>, leave <b>Account Group</b> empty, and click <b>+ Add</b>. Never type in Account Group and never change one that is filled: those words tell the reports which accounts are sales, purchases and VAT.</div>
+  <figure class="shot"><div class="shot-box"><b>Screenshot 3 to be added</b>The Account Types step: the tree on the left and the "Add Type" box on the right.</div></figure>
+</li>
+<li><b>Chart of Accounts: add any extra accounts</b>
+  The accounts already exist: 36 for a Service customer, 41 for a Trading customer. You do not need the <b>Generate Accounts</b> button. If someone clicks it, nothing is harmed; it answers "Created 0 account(s)…".
+  <br>To add an account, for example a second bank account, use the "Add Account" box on the right:
+  <ol>
+    <li>Choose the <b>Account Type</b>, for example <code>10102 — BANK</code>.</li>
+    <li>Leave the <b>Account No</b> that appears.</li>
+    <li>Type the <b>Name</b>, for example "Nabil Bank – Current A/C".</li>
+    <li>Click <b>+ Add</b>.</li>
+  </ol>
+  <span class="see">"Account added", and the new account in the list.</span>
+  Names cannot be changed on this step. You rename accounts in Part C. Click <b>Save &amp; Next</b>.
+</li>
+<li><b>Item Groups: trading customers only</b>
+  A Service customer does not see this step. Groups are for reports, for example "Medicines" and "Groceries". Type a <b>Code</b> and a <b>Name</b> and click <b>+ Add</b> for each group the customer wants, or click <b>Skip for now</b>.
+  A customer who tracks stock already has one group, <code>GEN</code> "General (edit me)".
+</li>
+<li><b>Items: click "Skip for now"</b>
+  Items are added in Part E, from the Item Master screen.
+  <div class="callout amber"><b>Do not add items on this step.</b>An item added here is saved without a unit, a sales account or a purchase account, and each one then has to be opened and completed by hand.</div>
+</li>
+<li><b>Cost Centres: only if the intake form says so</b>
+  If part D of the intake form has "They track income and expense by branch or department" ticked, type a <b>Code</b> (for example <code>HQ</code>) and a <b>Name</b> (for example "Head Office") and click <b>+ Add</b> for each one. Otherwise click <b>Skip for now</b>.
+</li>
+<li><b>Review &amp; Finish: stop here</b>
+  You are now on the last step. Do not click <b>Finish Setup</b> yet, and do not click <b>Start Over</b>. Leave the wizard and go to Part B. You come back to this step in Part G.
+  <figure class="shot"><div class="shot-box"><b>Screenshot 4 to be added</b>The Review &amp; Finish step: the count boxes, Finish Setup, Clear Sample Data and Start Over.</div></figure>
+</li>
+</ol>
+
+<h2 id="b">Part B. Settings</h2>
+<p class="lead">In the left menu click <b>Administration</b>, then <b>Settings</b>. The screen is called "Company Settings". Work down it, then save once at the bottom.</p>
+<figure class="shot"><div class="shot-box"><b>Screenshot 5 to be added</b>Company Settings: the Company Identity, Business Type and Tax (VAT) sections.</div></figure>
+<ol class="steps">
+<li><b>Company Identity: check the email</b>
+  The <b>Email</b> box starts with the admin's own email. Change it to the company email from the intake form if they are different. The other boxes are the ones you filled in Part A.
+</li>
+<li><b>Business Type: leave it alone</b>
+  <div class="callout red"><b>Do not change this box.</b>Changing it changes the layout of the Profit &amp; Loss but does not add the accounts the new type needs. If it is wrong, tell Suren.</div>
+</li>
+<li><b>Tax (VAT)</b>
+  <div class="tbl"><table>
+  <tr><th>Box</th><th>What to do</th></tr>
+  <tr><td class="k">VAT %</td><td>Type <code>13</code> if the customer is registered for VAT. Type <code>0</code> if they have PAN only.</td></tr>
+  <tr><td class="k">Sales prices include VAT</td><td>Ask the customer: "Is the price you tell your buyer the final price, or do you add VAT on top?"<br>Add on top: leave it <b>not ticked</b>. A price of 100 bills as 100 + 13 = 113.<br>Final price: <b>tick</b> it. A price of 100 bills as 100, shown as 88.50 + 11.50 VAT.</td></tr>
+  <tr><td class="k">VAT Payable Account</td><td>Already filled, normally <code>2030701</code>. Do not change it.</td></tr>
+  <tr><td class="k">VAT Receivable Account</td><td>Already filled, normally <code>1040201</code>. Do not change it.</td></tr>
+  </table></div>
+  <div class="callout"><b>If a VAT account box is empty</b>Click in the box, type <code>VAT</code>, and click the account in the list that opens. You must click it in the list. Text that is typed but not picked disappears when you leave the box.</div>
+</li>
+<li><b>Import Goods</b>
+  Leave <b>FX Gain/Loss Account</b> empty, unless the intake form says the customer imports goods under LC. For an importer, ask Suren which account to use.
+</li>
+<li><b>Credit Terms</b>
+  Type the <b>Default Sales Due Days</b> and <b>Default Purchase Due Days</b> from the intake form, part D. These are used on a credit bill when the customer or supplier has no days of their own.
+</li>
+<li><b>Aging &amp; Period Lock</b>
+  Leave the four bucket boxes as they are (30, 60, 90, 120). Leave the <b>Transaction lock date</b> empty.
+</li>
+<li><b>Click "Save settings"</b>
+  <span class="see">"Settings saved." in green above the button.</span>
+</li>
+</ol>
+
+<h2 id="c">Part C. Accounts</h2>
+<p class="lead">In the left menu click <b>Accounting Setup</b>, then <b>Accounts</b>. Here you give the starting accounts their real names and add any others.</p>
+<figure class="shot"><div class="shot-box"><b>Screenshot 6 to be added</b>The Accounts list with the "Edit Account" panel open on the right.</div></figure>
+
+<h3>Give the starting accounts real names</h3>
+<p>The starting accounts carry general names such as "BANK" and "CASH". Rename the ones the customer will use.</p>
+<ol>
+  <li>Find the account in the list and click <b>Edit</b> on its row.</li>
+  <li>Change the <b>Name</b>, for example from "BANK" to "Nabil Bank – Current A/C".</li>
+  <li>Change nothing else. Click <b>Save Account</b>.</li>
+</ol>
+<p><span class="see">"Account saved successfully".</span></p>
+
+<h3>Add an account</h3>
+<ol>
+  <li>Click <b>+ New Account</b> at the top right.</li>
+  <li>Choose the <b>Account Type</b> first. The <b>Account No</b> is then filled in for you.</li>
+  <li>Type the <b>Name</b>.</li>
+  <li>Leave Party Type, Opening Balance, Opening Date, Requires Party and Ask Description as they are. Click <b>Save Account</b>.</li>
+</ol>
+
+<h3>Accounts the program depends on</h3>
+<p>These exist for every new customer. Rename them if the customer wants, but never delete them.</p>
+<div class="tbl"><table>
+<tr><th>Account No</th><th>Starting name</th><th>Used for</th></tr>
+<tr><td class="k">1010101</td><td>CASH</td><td>Cash sales and cash payments</td></tr>
+<tr><td class="k">1010201</td><td>BANK</td><td>The first bank account</td></tr>
+<tr><td class="k">1041101</td><td>SUNDRY DEBTORS</td><td>What all customers owe. Every customer is linked to it.</td></tr>
+<tr><td class="k">2030601</td><td>SUNDRY CREDITORS</td><td>What is owed to all suppliers. Every supplier is linked to it.</td></tr>
+<tr><td class="k">1040201</td><td>VAT Receivable</td><td>VAT paid on purchases</td></tr>
+<tr><td class="k">2030701</td><td>VAT Payables</td><td>VAT collected on sales</td></tr>
+<tr><td class="k">3010101</td><td>Product Sales</td><td>Trading only. Sales of goods.</td></tr>
+<tr><td class="k">4010101</td><td>GOODS PURCHASE</td><td>Trading only. Purchases of goods.</td></tr>
+<tr><td class="k">1041201</td><td>Inventory</td><td>Trading only. Value of stock.</td></tr>
+<tr><td class="k">3050201</td><td>Service Income (Service) or Service Sales (Trading)</td><td>Income from services</td></tr>
+</table></div>
+
+<h3>Many accounts at once</h3>
+<p>If the customer has a long list of accounts in Excel, use <b>Import Accounts</b>. See <a href="#import">How every import works</a> below.</p>
+<div class="tbl"><table>
+<tr><th>Column</th><th>What to type</th></tr>
+<tr><td class="k">account_no</td><td>Leave empty. The program numbers the account.</td></tr>
+<tr><td class="k">name</td><td>The account name. Required.</td></tr>
+<tr><td class="k">acc_type</td><td>The type code. Required. Click <b>Download Account Types</b> in the import window to get the list of codes. Do not guess a code.</td></tr>
+<tr><td class="k">requires_party, party_type, ask_description</td><td>Leave as in the sample row: <code>FALSE</code>, empty, <code>FALSE</code>.</td></tr>
+<tr><td class="k">open_balance, open_date</td><td>Leave empty. Opening balances are done in Part F, another way.</td></tr>
+<tr><td class="k">active</td><td><code>TRUE</code></td></tr>
+</table></div>
+
+<h2 id="d">Part D. Customers and suppliers</h2>
+<p class="lead">In the left menu click <b>Parties</b>, then <b>Parties</b>. A "party" is a customer or a supplier.</p>
+<figure class="shot"><div class="shot-box"><b>Screenshot 7 to be added</b>The Parties list with the "New Party" panel open on the right.</div></figure>
+<ol class="steps">
+<li><b>Click "+ New Party"</b>
+  It is at the top right.
+</li>
+<li><b>Choose the Party Type</b>
+  <b>Debtors</b> for a customer. <b>Creditors</b> for a supplier.
+  <span class="see">a Party Code filled in for you, such as <code>D0001</code> or <code>C0001</code>.</span>
+  Keep the suggested code, or type the customer's own code. It cannot be changed after saving.
+</li>
+<li><b>Type the Party Name</b>
+  The full legal name, as it should print on bills.
+</li>
+<li><b>Choose the Control Account</b>
+  <b>SUNDRY DEBTORS</b> for a customer. <b>SUNDRY CREDITORS</b> for a supplier.
+</li>
+<li><b>Fill in the rest from the customer's list</b>
+  <div class="tbl"><table>
+  <tr><th>Box</th><th>What to type</th></tr>
+  <tr><td class="k">Address, Mobile, Email</td><td>Optional.</td></tr>
+  <tr><td class="k">Tax Number, Tax Type</td><td>The party's PAN or VAT number, and choose <b>PAN</b> or <b>VAT</b>. It prints on bills, so fill it for every party that has one.</td></tr>
+  <tr><td class="k">Credit Due Days</td><td>Only if this party has its own number of days. Empty means the company default from Part B.</td></tr>
+  <tr><td class="k">Credit Limit</td><td>Optional. It is kept for reference. The program does not stop a bill that goes over it.</td></tr>
+  <tr><td class="k">Account Officer</td><td>Optional. The staff member who looks after this party.</td></tr>
+  </table></div>
+</li>
+<li><b>Click "Save Party"</b>
+  <span class="see">"Party saved successfully", and the party in the list.</span>
+</li>
+</ol>
+<div class="callout"><b>A party you both buy from and sell to</b>Enter it twice with the same code and name: once as Debtors, once as Creditors. Sales bills use the first, purchase bills use the second.</div>
+
+<h3>Many parties at once</h3>
+<div class="callout red"><b>Not working yet (checked 9 Oct 2026)</b>"Import Parties" refuses every new party with "Party D/<i>code</i> not found". Until Suren says it is fixed, enter parties by hand with the steps above. The rest of this section is for after the fix.</div>
+<p>Use <b>Import Parties</b> at the top right. See <a href="#import">How every import works</a> below.</p>
+<div class="tbl"><table>
+<tr><th>Column</th><th>What to type</th></tr>
+<tr><td class="k">party_type</td><td><code>D</code> for a customer, <code>C</code> for a supplier. Required.</td></tr>
+<tr><td class="k">party_code</td><td>A code for the party, for example <code>D0001</code>. Required.</td></tr>
+<tr><td class="k">party_name</td><td>Required.</td></tr>
+<tr><td class="k">control_account_no</td><td><code>1041101</code> for a customer, <code>2030601</code> for a supplier. Required.</td></tr>
+<tr><td class="k">address, mobile, email</td><td>Optional.</td></tr>
+<tr><td class="k">tax_number, tax_type</td><td>The number, and <code>PAN</code> or <code>VAT</code>.</td></tr>
+<tr><td class="k">due_days</td><td>A number, or empty for the company default.</td></tr>
+<tr><td class="k">active</td><td><code>TRUE</code></td></tr>
+</table></div>
+<div class="callout amber"><b>Ignore the two sample rows in the template.</b>They show <code>C</code> on the customer and <code>D</code> on the supplier, and account numbers this customer does not have. Use the table above.</div>
+
+<h2 id="e">Part E. Items</h2>
+<p class="lead">For trading customers. A service customer needs items only if they want to pick a service from a list when billing; otherwise skip to Part F. All the screens are under <b>Inventory</b> in the left menu.</p>
+
+<h3>1. HS codes, if the customer has them</h3>
+<p>Imported goods carry an HS code, and it must print on the sales bill. Local goods have none. Enter the codes before the items.</p>
+<ol>
+  <li>Click <b>Inventory</b>, then <b>HS Code</b>, then <b>+ Add HS Code</b>.</li>
+  <li>Type the <b>HS Code</b>: 4 to 8 digits. Dots and spaces are removed for you.</li>
+  <li>Type the <b>Description</b>, for example "Smartphones". Click <b>Save</b>.</li>
+</ol>
+
+<h3>2. Item groups, if the customer wants them</h3>
+<p>Click <b>Inventory</b>, then <b>Item Group</b>, then <b>+ Add Group</b>. Type a <b>Code</b> and a <b>Name</b> and click <b>Save</b>. To rename the starting group "General (edit me)", click <b>Edit</b> on its row.</p>
+
+<h3>3. Items</h3>
+<figure class="shot"><div class="shot-box"><b>Screenshot 8 to be added</b>Item Master with the "Add Item" panel open on the right.</div></figure>
+<ol class="steps">
+<li><b>Open Item Master and click "+ Add Item"</b>
+  Click <b>Inventory</b>, then <b>Item Master</b>.
+</li>
+<li><b>Type the Code, Name and Unit</b>
+  The <b>Code</b> cannot be changed after saving. <b>Unit</b> is how it is sold: pcs, pkt, kg, box.
+</li>
+<li><b>Pick the Sales Account and the Purchase Account</b>
+  Click in <b>Sales Account</b>, type <code>sales</code>, and click <b>Product Sales</b> (<code>3010101</code>) in the list.
+  Click in <b>Purchase Account</b>, type <code>purchase</code>, and click <b>GOODS PURCHASE</b> (<code>4010101</code>).
+  With these filled, a bill line fills its own account when the item is chosen.
+  A service customer has no purchase account: leave that box empty and pick <b>Service Income</b> for sales.
+</li>
+<li><b>Type the Default Rate</b>
+  The selling price of one unit. If "Sales prices include VAT" is ticked in Part B, this is the price with VAT.
+</li>
+<li><b>Choose the Item Group and the HS Code</b>
+  Both are optional. For local goods leave HS Code on "none (local goods)".
+</li>
+<li><b>Check Tracking</b>
+  <b>Quantity tracked</b> if the customer wants the stock count of this item. <b>Hash / bucket</b> if not.
+  A customer on "Trading, no stock" uses Hash / bucket for every item.
+</li>
+<li><b>Check "Taxable"</b>
+  Ticked if VAT applies to this item. Take the tick off for VAT-exempt goods.
+</li>
+<li><b>Click "Save"</b>
+  <span class="see">"Item saved", and the item in the list.</span>
+</li>
+</ol>
+
+<h3>Many items at once</h3>
+<p>Use <b>Import Items</b> at the top right of Item Master. See <a href="#import">How every import works</a> below.</p>
+<div class="tbl"><table>
+<tr><th>Column</th><th>What to type</th></tr>
+<tr><td class="k">item_code, item_name</td><td>Required.</td></tr>
+<tr><td class="k">unit</td><td>pcs, pkt, kg, box.</td></tr>
+<tr><td class="k">sales_account_no</td><td><code>3010101</code> for goods.</td></tr>
+<tr><td class="k">purchase_account_no</td><td><code>4010101</code> for goods.</td></tr>
+<tr><td class="k">default_rate</td><td>The selling price of one unit.</td></tr>
+<tr><td class="k">taxable</td><td><code>TRUE</code> if VAT applies. <b>An empty cell means no VAT</b>, so fill every row.</td></tr>
+<tr><td class="k">tracking_mode</td><td><code>QTY</code> to track the stock count, <code>NONE</code> not to. <b>An empty cell means QTY</b>, so type <code>NONE</code> on every row for a "Trading, no stock" customer.</td></tr>
+<tr><td class="k">item_group_code</td><td>A group code that already exists, or empty.</td></tr>
+<tr><td class="k">active</td><td><code>TRUE</code></td></tr>
+<tr><td class="k">hs_code</td><td>A code that already exists under HS Code, or empty for local goods.</td></tr>
+</table></div>
+
+<h3>4. Cheaper prices for bigger quantities</h3>
+<p>Only if the customer sells this way, for example 25 each, but 20 each for 3 or more.</p>
+<ol>
+  <li>Click <b>Inventory</b>, then <b>Price List</b>.</li>
+  <li>Click <b>Change price</b> on the item's row.</li>
+  <li>Click <b>+ Add quantity price</b> and fill the sentence, for example "Buy 3 pkt or more: 20 each". Add a line for each level.</li>
+  <li>Click <b>Save</b>.</li>
+</ol>
+<figure class="shot"><div class="shot-box"><b>Screenshot 9 to be added</b>The Price List with the "Change price" form open for one item.</div></figure>
+
+<h2 id="f">Part F. Opening balances</h2>
+<p class="lead">A customer who kept books before brings their balances with them: cash, bank, what is owed to them, what they owe, loans, capital. You enter them once, as one Journal Voucher dated the start date on the intake form. A customer who tracks stock then enters the <a href="#stock">quantity of each item</a>. A brand-new business with nothing yet skips this part.</p>
+
+<div class="callout"><b>What you need from the customer</b>
+<ol style="margin:4px 0 0">
+  <li>The trial balance as of the start date. Its total debits must equal its total credits.</li>
+  <li>The list of what each customer owes. Its total must equal the debtors figure on the trial balance.</li>
+  <li>The list of what is owed to each supplier. Its total must equal the creditors figure on the trial balance.</li>
+</ol>
+<p style="margin:6px 0 0">If any of the three does not agree, send it back to the customer's accountant before you type anything.</p></div>
+
+<div class="callout red"><b>One way only</b>Opening balances go in through the Journal Voucher below. Do not type in the "Opening Balance" box on the Accounts screen and do not use "Import Opening Balances". A figure entered there as well is counted twice.</div>
+
+<h3>Before you open the voucher</h3>
+<ul>
+  <li>Every account on the trial balance exists in Accounts (Part C).</li>
+  <li>Every customer and supplier on the two lists exists in Parties (Part D).</li>
+  <li>The voucher cannot be saved half done. It saves only when debits equal credits, so have all the figures ready and enter it in one sitting.</li>
+</ul>
+
+<h3>Enter the opening voucher</h3>
+<ol class="steps">
+<li><b>Open a new Journal Voucher</b>
+  In the left menu click <b>Vouchers</b>, then <b>Journal Voucher</b>.
+  <span class="see">a screen called "New Voucher" with "auto" in the Voucher No box.</span>
+</li>
+<li><b>Fill in the top of the voucher</b>
+  <div class="tbl"><table>
+  <tr><th>Box</th><th>What to do</th></tr>
+  <tr><td class="k">Tran Type</td><td>Choose <b>JV</b>.</td></tr>
+  <tr><td class="k">Date BS</td><td>Click the box and pick the <b>start date</b> in the calendar. Date AD changes with it.</td></tr>
+  <tr><td class="k">Description</td><td>Type "Opening balances as of" and the date.</td></tr>
+  </table></div>
+</li>
+<li><b>Add one line for each account, except debtors and creditors</b>
+  In <b>Account</b>, type part of the name or number and click the account in the list. Then type the figure:
+  <div class="tbl"><table>
+  <tr><th>On the customer's trial balance it is a…</th><th>Type the figure under</th><th>Usual accounts</th></tr>
+  <tr><td class="k">Debit balance</td><td><b>Debit</b></td><td>Cash, bank, stock, furniture, vehicles</td></tr>
+  <tr><td class="k">Credit balance</td><td><b>Credit</b></td><td>Loans, capital, VAT payable, accumulated depreciation</td></tr>
+  </table></div>
+  Click <b>+ Add Line</b> for the next account. Go by the side the figure is on in the customer's trial balance. A bank overdraft is a credit.
+  <figure class="shot"><div class="shot-box"><b>Screenshot 10 to be added</b>The New Voucher screen with opening balance lines, a customer line showing the Party box, and "Balanced ✓".</div></figure>
+</li>
+<li><b>Add one line for each customer who owes money</b>
+  In <b>Account</b> pick <b>SUNDRY DEBTORS</b>. A <b>Party</b> box appears on the line: type the customer's name and click it in the list. Type the amount under <b>Debit</b>.
+  Do not enter the debtors total as one line. The total is made up of these lines.
+</li>
+<li><b>Add one line for each supplier who is owed money</b>
+  In <b>Account</b> pick <b>SUNDRY CREDITORS</b>, pick the supplier in <b>Party</b>, and type the amount under <b>Credit</b>.
+</li>
+<li><b>Look at the bottom right of the lines</b>
+  <span class="see">"Balanced ✓" in green.</span>
+  If it says "Unbalanced" with a difference, a line is missing or a figure is on the wrong side. Find it before you go on.
+</li>
+<li><b>Click "Save"</b>
+  <span class="see">"Saved as TMP-<i>number</i>", and then the list called "Transactions".</span>
+</li>
+<li><b>Check it once more, then Approve and Post</b>
+  The voucher is on the <b>New</b> tab. Click <b>Edit</b> to read it through against the customer's papers. Then click <b>Approve</b>, open the <b>Approved</b> tab, click <b>Post</b>, and confirm.
+  <div class="callout amber"><b>Posting cannot be undone.</b>A posted voucher cannot be edited or removed. A mistake found later is put right with a second Journal Voucher for the difference.</div>
+</li>
+<li><b>Check the Trial Balance</b>
+  Click <b>Reports</b>, then <b>Trial Balance</b>. Set <b>From</b> to the start date and <b>To</b> to today, and click <b>Fetch</b>.
+  <span class="see">the same total under "Period Dr" and "Period Cr", and each account's figure under "Closing". Credit balances are red with a minus.</span>
+  Compare each line with the customer's trial balance.
+  <figure class="shot"><div class="shot-box"><b>Screenshot 11 to be added</b>The Trial Balance after the opening voucher is posted.</div></figure>
+</li>
+<li><b>Check who owes what</b>
+  Click <b>Reports</b>, then <b>Aging Report</b>. With Mode on <b>Receivables (customers)</b> click <b>Fetch</b> and compare with the customer list. Change Mode to <b>Payables (suppliers)</b>, click <b>Fetch</b>, and compare with the supplier list.
+</li>
+</ol>
+
+<h3 id="stock">Opening stock quantities</h3>
+<p>For customers who track stock. The voucher above carried the <b>value</b> of the stock. Here you enter <b>how many</b> of each item there were on the start date, so that Stock Balance starts from the right count. This screen changes the stock count only. It adds nothing to the accounts.</p>
+
+<div class="callout amber"><b>New on 9 Oct 2026</b>If the Inventory menu has no "Opening Stock" row when signed in as the admin, the update has not been put on yet. Tell Suren.</div>
+
+<div class="callout"><b>What you need from the customer</b>The stock count as of the start date: for each item the code, the quantity, and what one unit cost them (the cost, not the selling price). For goods that expire, also the batch number and expiry date. The total of quantity × cost must equal the Inventory figure on the trial balance.</div>
+
+<ol class="steps">
+<li><b>Open Opening Stock</b>
+  In the left menu click <b>Inventory</b>, then <b>Opening Stock</b>.
+  <span class="see">a box called "Add opening stock" and, under it, a list called "Opening stock entered".</span>
+  <figure class="shot"><div class="shot-box"><b>Screenshot 14 to be added</b>The Opening Stock screen with a few lines entered and the Total value row.</div></figure>
+</li>
+<li><b>Set the Opening date</b>
+  Choose the <b>start date</b>, the same date as the opening voucher. The Nepali date shows under the box. You set it once; it stays for every line.
+</li>
+<li><b>Pick the Item</b>
+  Type part of the name or code and click the item in the list. Only items with Tracking set to "Quantity tracked" appear.
+</li>
+<li><b>Type the Quantity and the Cost of one</b>
+  <span class="see">a line under the boxes such as "Value: 100 × 18.50 = 1,850.00".</span>
+</li>
+<li><b>Batch no and Expiry date: only for goods that expire</b>
+  Leave both empty for other goods. If an item is in stock in two batches, add one line for each batch.
+</li>
+<li><b>Click "Add"</b>
+  <span class="see">"Added opening stock for <i>item name</i>", and the line in the list below.</span>
+  The boxes clear and the date stays. Go on with the next item.
+</li>
+<li><b>Compare the total with the voucher</b>
+  At the foot of the list is <b>Total value</b>. It must equal the Inventory figure you entered in the opening voucher. If it does not, a quantity or a cost is wrong, or an item is missing.
+</li>
+<li><b>Check Stock Balance</b>
+  Click <b>Inventory</b>, then <b>Stock Balance</b>.
+  <span class="see">every item you entered, with its quantity under "Balance Qty".</span>
+</li>
+</ol>
+
+<h3>To correct a line</h3>
+<p>A line cannot be edited. Click <b>Remove</b> on its row, confirm, and add it again. Once an item has been used in a bill, its row shows "in use" in place of Remove and the line can no longer be changed: tell Suren.</p>
+
+<h3>Many items at once</h3>
+<p>Set the <b>Opening date</b> first, then click <b>Import Opening Stock</b> at the top right. Every line in the file gets that date. See <a href="#import">How every import works</a> below.</p>
+<div class="tbl"><table>
+<tr><th>Column</th><th>What to type</th></tr>
+<tr><td class="k">item_code</td><td>A code that exists in Item Master and is quantity tracked. Required.</td></tr>
+<tr><td class="k">qty</td><td>The quantity. Required, more than zero.</td></tr>
+<tr><td class="k">rate</td><td>What one unit cost. Required. Not the selling price.</td></tr>
+<tr><td class="k">batch_no</td><td>Empty, unless the goods expire.</td></tr>
+<tr><td class="k">expiry_date</td><td>Empty, unless the goods expire. English date as year-month-day: <code>2027-03-31</code>.</td></tr>
+</table></div>
+<p>An item that already has opening stock is skipped, not replaced.</p>
+
+<h2 id="g">Part G. Clear sample data and finish the wizard</h2>
+<p class="lead">Every new customer starts with a "Sample Item (edit me)", a "Sample Customer (edit me)" and a "Sample Supplier (edit me)". Remove them now that the real ones are in.</p>
+<ol class="steps">
+<li><b>Go back to the last step of the Setup Wizard</b>
+  Click <b>Administration</b>, then <b>Setup Wizard</b>. It opens where you left it, on <b>Review &amp; Finish</b>. If not, click the "Review &amp; Finish" button at the top.
+</li>
+<li><b>Click "Clear Sample Data"</b>
+  It is in the "Sample Data" box.
+  <span class="see">"Removed 2 sample party/parties and 1 sample item(s). No sample data left."</span>
+  <div class="callout amber"><b>If it says "Still in use, not removed"</b>Somebody used a sample record in a bill or voucher. Voiding that bill does not free the record, because a voided bill is kept. Do this instead, and tell Suren the customer code:
+  <ul style="margin:4px 0 0">
+    <li>Sample party: Parties → <b>Edit</b> on its row → take the tick off <b>Active</b> → <b>Save Party</b>.</li>
+    <li>Sample item: Inventory → Item Master → <b>Deactivate</b> on its row.</li>
+  </ul></div>
+</li>
+<li><b>Read the count boxes</b>
+  Account Types, Accounts, Item Groups, Items and Cost Centres each show a number. Check that Accounts and Items look right for this customer.
+</li>
+<li><b>Click "Finish Setup"</b>
+  <span class="see">"Setup was completed on <i>date</i>", and "Status: Completed <i>date</i>" at the top.</span>
+  The "Start Over" box is gone. Accounts, parties and items can still be added from their own screens at any time.
+</li>
+</ol>
+
+<h2 id="h">Part H. Users</h2>
+<p class="lead">Give every person their own login. The list of people and roles is on the intake form, part E.</p>
+<div class="tbl"><table>
+<tr><th>Role</th><th>For</th><th>Can do</th></tr>
+<tr><td class="k">viewer</td><td>Owner, auditor</td><td>Look at lists and reports. Cannot enter anything.</td></tr>
+<tr><td class="k">user</td><td>Data-entry staff</td><td>Enter vouchers and bills, add accounts and parties. Cannot approve.</td></tr>
+<tr><td class="k">manager</td><td>Accountant</td><td>Also approve, post and void, and change items, HS codes and prices.</td></tr>
+<tr><td class="k">admin</td><td>The customer's admin</td><td>Everything, including Users &amp; Roles, Settings and the Setup Wizard.</td></tr>
+</table></div>
+<ol class="steps">
+<li><b>Open Users &amp; Roles and click "Add User"</b>
+  Click <b>Administration</b>, then <b>Users &amp; Roles</b>. The screen is called "User Management".
+  <figure class="shot"><div class="shot-box"><b>Screenshot 12 to be added</b>User Management with the "Add User" window open.</div></figure>
+</li>
+<li><b>Fill in the window</b>
+  <div class="tbl"><table>
+  <tr><th>Box</th><th>What to type</th></tr>
+  <tr><td class="k">Username</td><td>Short, no spaces, for example <code>sita</code>. It cannot be changed later.</td></tr>
+  <tr><td class="k">Full Name</td><td>The person's name.</td></tr>
+  <tr><td class="k">Email (optional)</td><td>Their email.</td></tr>
+  <tr><td class="k">Role</td><td>From the table above.</td></tr>
+  <tr><td class="k">Department</td><td>Leave on "none", unless the customer uses departments.</td></tr>
+  <tr><td class="k">Temporary Password</td><td>At least 4 characters. The person replaces it the first time they sign in.</td></tr>
+  </table></div>
+</li>
+<li><b>Click "Save"</b>
+  <span class="see">the new user in the list, with "—" under Last Login.</span>
+</li>
+<li><b>Give the person their login</b>
+  They need four things: the address <code>https://siddhigl-web.pages.dev</code>, the Tenant ID, their username, and the temporary password.
+  At first sign-in they see "Password Change Required" and set a password of their own, at least 6 characters.
+</li>
+</ol>
+<h3>Later</h3>
+<ul>
+  <li><b>Forgot the password:</b> click <b>Reset PW</b> on their row, type a new temporary password, click <b>Reset</b>.</li>
+  <li><b>Changed job:</b> click <b>Edit</b> and change the Role.</li>
+  <li><b>Left the company:</b> click <b>Deactivate</b>. A user is never deleted, because the audit log needs their name.</li>
+</ul>
+<p>Show the customer's admin how to do these three themselves. It is line D2 of the go-live checklist.</p>
+
+<h2 id="import">How every import works</h2>
+<p class="lead">Import Accounts, Import Parties, Import Items and Import Opening Stock all work the same way.</p>
+<ol class="steps">
+<li><b>Click "Download Template"</b>
+  Open the file in Excel. Do not rename, move or remove a column. Delete the sample rows.
+</li>
+<li><b>Fill one row for each record, and save as CSV</b>
+  In Excel: File → Save As → "CSV (Comma delimited)". Some cells in a downloaded file look like <code>="10102"</code>. That is on purpose, so Excel does not change the code. Leave them.
+</li>
+<li><b>Choose the file under "2. Upload your filled CSV"</b>
+  <span class="see">a preview: a count of "valid" rows in green, and "will be skipped" in red if any row has a mistake.</span>
+  <figure class="shot"><div class="shot-box"><b>Screenshot 13 to be added</b>The import preview with valid rows and one row that will be skipped.</div></figure>
+</li>
+<li><b>Read the red rows</b>
+  The Detail column says what is wrong with each one. Nothing has been saved yet. If any row is red, click <b>Back</b>, correct the file, and upload it again.
+</li>
+<li><b>Click "Import <i>N</i> rows"</b>
+  <span class="see">"Import Complete" and "<i>N</i> created".</span>
+  Click <b>Done</b>.
+</li>
+</ol>
+<div class="callout"><b>Importing the same file twice</b>Items: a second import updates the same items, row by row. Accounts with an empty account_no: a second import adds the accounts a second time, so import an accounts file once only.</div>
+
+<h2>If something goes wrong</h2>
+<div class="tbl"><table>
+<tr><th>You see</th><th>What it means</th><th>Do this</th></tr>
+<tr><td class="k">Only an admin user can run the Setup Wizard.</td><td>The person signed in is not an admin.</td><td>Sign in as the customer's admin.</td></tr>
+<tr><td class="k">Administration is not in the left menu</td><td>The same: this login is not an admin.</td><td>Sign in as the customer's admin.</td></tr>
+<tr><td class="k">Company name and fiscal year start are required.</td><td>The "Fiscal year start (Nep)" box is empty.</td><td>Type it, for example <code>2083/04/01</code>.</td></tr>
+<tr><td class="k">Account … already exists — pick a different number<br><span class="small">when adding an account by hand</span></td><td>That account number is in use.</td><td>Choose the Account Type again so a new number is suggested.</td></tr>
+<tr><td class="k">Party D/… not found<br><span class="small">in Import Parties</span></td><td>The import is not working yet for new parties. See Part D.</td><td>Click Done. Nothing was changed. Enter the parties by hand.</td></tr>
+<tr><td class="k">The VAT Payable or VAT Receivable account you picked no longer exists…</td><td>The VAT account was deleted or never picked.</td><td>In Settings, click the box, type <code>VAT</code>, click the account in the list, and save again.</td></tr>
+<tr><td class="k">Insufficient permission to save items</td><td>This login is a user or a viewer.</td><td>Items need a manager or an admin.</td></tr>
+<tr><td class="k">No control account is set up yet…</td><td>SUNDRY DEBTORS or SUNDRY CREDITORS is missing or was changed.</td><td>Stop. Tell Suren the customer code.</td></tr>
+<tr><td class="k">acc_type '…' does not exist</td><td>A wrong type code in an accounts file.</td><td>Use a code from "Download Account Types".</td></tr>
+<tr><td class="k">control_account_no '…' is not a valid posting-level control account</td><td>A wrong account number in a parties file.</td><td>Use <code>1041101</code> for customers and <code>2030601</code> for suppliers.</td></tr>
+<tr><td class="k">account '…' does not exist</td><td>A wrong account number in an items file.</td><td>Copy the number from the Accounts list.</td></tr>
+<tr><td class="k">Voucher does not balance.</td><td>Debits and credits on the opening voucher are not equal.</td><td>Find the missing line or the figure on the wrong side. The voucher is not saved until it balances.</td></tr>
+<tr><td class="k">Account … needs a party (subsidiary ledger)</td><td>A SUNDRY DEBTORS or SUNDRY CREDITORS line has no customer or supplier.</td><td>Pick the party on that line. One line per customer or supplier.</td></tr>
+<tr><td class="k">Not authorized to approve… or …to post…</td><td>This login is a user or a viewer.</td><td>Approve and Post need a manager or an admin.</td></tr>
+<tr><td class="k">Opening stock for item … is already entered. Remove it first to change it.</td><td>This item, or this batch of it, already has a line.</td><td>Click Remove on that line, then add it again with the right figures.</td></tr>
+<tr><td class="k">Item … is not quantity tracked, so it has no opening stock.</td><td>The item's Tracking is "Hash / bucket".</td><td>If the customer wants its count: Item Master → Edit → Tracking → Quantity tracked. Then add the line.</td></tr>
+<tr><td class="k">Item … already has bills or other stock movements, so its opening stock cannot be removed.</td><td>A bill has already used the item.</td><td>Stop. Tell Suren the customer code and the item.</td></tr>
+<tr><td class="k">The Total value of opening stock does not equal the Inventory figure</td><td>A quantity or a cost is wrong, or an item is missing.</td><td>Compare line by line with the customer's stock count.</td></tr>
+<tr><td class="k">A figure on the Trial Balance is wrong after posting</td><td>The opening voucher has a mistake.</td><td>Enter a second Journal Voucher for the difference, on the same date. Approve and post it.</td></tr>
+<tr><td class="k">A screen does not look the way this document says</td><td>The browser is showing an older copy of the program.</td><td>Reload the page.</td></tr>
+</table></div>
+
+<h2>What you must not do</h2>
+<ul>
+  <li><b>Click "Start Over".</b> It removes this customer's accounts, account types, items and cost centres.</li>
+  <li><b>Change the Business Type.</b> Tell Suren instead.</li>
+  <li><b>Type in or change an Account Group.</b> The reports and VAT depend on those words.</li>
+  <li><b>Delete SUNDRY DEBTORS, SUNDRY CREDITORS or a VAT account.</b></li>
+  <li><b>Enter a bill using a sample record.</b></li>
+  <li><b>Enter an opening balance twice:</b> once in the voucher and again in the Accounts screen.</li>
+  <li><b>Sign in with someone else's login</b> once setup is done. Every person has their own.</li>
+</ul>
+
+<p class="small">Next: the <a href="4-go-live-checklist.html">go-live checklist</a>. Previous: <a href="2-register-new-customer.html">registering a new customer</a>.</p>
+
+<div class="card noprint">
+  <b>For the developer: screenshots to take from the DEMO customer</b>
+  <ol class="small" style="margin:6px 0 0">
+    <li>SiddhiGL sign-in screen.</li>
+    <li>Setup Wizard, Company Setup step, with the Business Type line and step buttons.</li>
+    <li>Setup Wizard, Account Types step.</li>
+    <li>Setup Wizard, Review &amp; Finish step, before finishing.</li>
+    <li>Company Settings, top three sections.</li>
+    <li>Accounts list with the Edit Account panel open.</li>
+    <li>Parties list with the New Party panel open.</li>
+    <li>Item Master with the Add Item panel open.</li>
+    <li>Price List with the Change price form open.</li>
+    <li>New Voucher screen with opening balance lines, one customer line showing the Party box, and "Balanced ✓".</li>
+    <li>Trial Balance after the opening voucher is posted.</li>
+    <li>User Management with the Add User window open.</li>
+    <li>Import preview with valid rows and one skipped row.</li>
+    <li>Opening Stock screen with a few lines entered and the Total value row.</li>
+  </ol>
+</div>
+
+</main>
+</body>
+</html>

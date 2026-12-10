@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accounting and VAT Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F3EA; --card:#FFFFFF; --ink:#26201A; --ink-soft:#6B6154; --line:#E5DCCB;
+  --sindoor:#B45309; --sindoor-soft:#FBEBD3; --brass:#0B6A9E; --brass-soft:#E1EEF6;
+  --ok:#2E7D51; --ok-soft:#E3F1E8; --warn:#A0600A; --warn-soft:#FBEFD9; --bad:#B23A3A; --bad-soft:#F8E1E1;
+  --blue:#2F5F9E; --blue-soft:#E3ECF7; --code-bg:#F1EADC;
+  --font:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#16130F; --card:#211C16; --ink:#EFE6D8; --ink-soft:#B3A590; --line:#3A3027;
+    --sindoor:#F0A33C; --sindoor-soft:#3A2A12; --brass:#7CC0EA; --brass-soft:#17303F;
+    --ok:#6CC38F; --ok-soft:#1C3326; --warn:#E3A84E; --warn-soft:#3A2C14; --bad:#EB7C7C; --bad-soft:#3B1E1E;
+    --blue:#8DB4E8; --blue-soft:#1D2A3C; --code-bg:#2B241C;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#16130F; --card:#211C16; --ink:#EFE6D8; --ink-soft:#B3A590; --line:#3A3027;
+  --sindoor:#F0A33C; --sindoor-soft:#3A2A12; --brass:#7CC0EA; --brass-soft:#17303F;
+  --ok:#6CC38F; --ok-soft:#1C3326; --warn:#E3A84E; --warn-soft:#3A2C14; --bad:#EB7C7C; --bad-soft:#3B1E1E;
+  --blue:#8DB4E8; --blue-soft:#1D2A3C; --code-bg:#2B241C;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--sindoor)}
+code,kbd,pre{font-family:var(--mono);font-size:.86em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px;word-break:break-word}
+pre{background:var(--code-bg);padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.5;margin:10px 0}
+pre code{background:none;padding:0;word-break:normal}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line);padding:20px 14px;background:var(--card)}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--sindoor);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.brand b{display:block;font-size:15px}
+.brand span{font-size:12px;color:var(--ink-soft)}
+#q{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;margin-bottom:10px}
+nav a{display:block;padding:5px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14px}
+nav a:hover,nav a.on{background:var(--sindoor-soft);color:var(--sindoor)}
+nav a.sub{padding-left:22px;font-size:13px;color:var(--ink-soft)}
+nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:14px 8px 4px;font-weight:600}
+.theme{margin-top:16px;width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+main{padding:28px 40px 80px;max-width:1080px;min-width:0}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:28px}
+.hero h1{margin:0 0 4px;font-size:28px;color:var(--sindoor)}
+.hero p{margin:6px 0;color:var(--ink-soft)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--brass-soft);color:var(--brass);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.blue{background:var(--blue-soft);color:var(--blue)}
+.pill.grey{background:var(--code-bg);color:var(--ink-soft)}
+section{margin:0 0 44px}
+h2{font-size:23px;margin:0 0 6px;padding-top:6px;border-top:3px solid var(--sindoor);display:inline-block}
+h2 .n{color:var(--brass);margin-right:6px}
+.lead{color:var(--ink-soft);margin:4px 0 16px}
+h3{font-size:17px;margin:26px 0 8px}
+h4{font-size:15px;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card h4{margin-top:0}
+.callout{border-left:4px solid var(--brass);background:var(--brass-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.red{border-color:var(--bad);background:var(--bad-soft)}
+.callout.green{border-color:var(--ok);background:var(--ok-soft)}
+.callout.amber{border-color:var(--warn);background:var(--warn-soft)}
+.callout b:first-child{display:block;margin-bottom:2px}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--code-bg);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.k{white-space:nowrap;font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ol,ul{padding-left:22px} li{margin:3px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding:4px 0 8px 40px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:3px;width:28px;height:28px;border-radius:50%;background:var(--sindoor);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 16px}
+details[open]{padding-bottom:10px}
+summary{cursor:pointer;padding:11px 0;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--brass);display:inline-block;width:16px;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+.diagram svg{display:block;min-width:820px;width:100%;height:auto}
+svg text{font-family:var(--font)}
+.sv-box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.sv-client{fill:var(--sindoor-soft);stroke:var(--sindoor);stroke-width:1.5}
+.sv-cf{fill:var(--brass-soft);stroke:var(--brass);stroke-width:1.5}
+.sv-db{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5}
+.sv-t{fill:var(--ink);font-size:13px;font-weight:600}
+.sv-s{fill:var(--ink-soft);font-size:11px}
+.sv-h{fill:var(--ink-soft);font-size:11px;font-weight:700;letter-spacing:.08em}
+.sv-line{stroke:var(--ink-soft);stroke-width:1.4;fill:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink-soft);margin:8px 4px 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600}
+.flow i{color:var(--ink-soft);font-style:normal}
+.hide{display:none!important}
+.small{font-size:13px;color:var(--ink-soft)}
+.np{font-family:"Noto Sans Devanagari",var(--font)}
+.top{position:fixed;right:18px;bottom:18px;background:var(--sindoor);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.menu-btn{display:none}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .2s;box-shadow:2px 0 12px rgba(0,0,0,.2)}
+  aside.open{transform:none}
+  main{padding:64px 16px 80px}
+  .menu-btn{display:block;position:fixed;top:12px;left:12px;z-index:21;background:var(--sindoor);color:#fff;border:none;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600}
+  .hero h1{font-size:23px}
+}
+@media (max-width:700px){
+  .ft-row{grid-template-columns:1fr auto;row-gap:2px}
+  .ft-desc{grid-column:1 / -1;padding-left:41px}
+  .ft-name b,.ft-name span.nm{white-space:normal;overflow-wrap:anywhere}
+  .ft-kids{margin-left:9px}
+}
+@media print{aside,.top,.menu-btn,#q,.ft-bar{display:none}.layout{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}}
+
+.say{border:1px solid var(--sindoor);background:var(--sindoor-soft);border-radius:10px;padding:12px 16px;margin:12px 0}
+.say b:first-child{display:block;color:var(--sindoor);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.app{border-left:4px solid var(--ok);background:var(--ok-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.app b:first-child{display:block;color:var(--ok);font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.app ul{margin:4px 0}
+.say-tag,.app-tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.say-tag{background:var(--sindoor-soft);color:var(--sindoor)}
+.app-tag{background:var(--ok-soft);color:var(--ok)}
+.pill a{color:inherit}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn">☰ Menu</button>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><div class="logo np">ले</div><div><b>Accounting &amp; VAT Guide</b><span>Domain knowledge · SiddhiGL</span></div></div>
+  <input id="q" type="search" placeholder="Search a term…" autocomplete="off">
+  <nav id="nav">
+    <div class="grp">Start</div>
+    <a href="#start">How to use this guide</a>
+    <a href="#minute">The whole thing in one minute</a>
+    <div class="grp">The basics</div>
+    <a href="#double">1. Every entry has two sides</a>
+    <a href="#five">2. Five kinds of account</a>
+    <a href="#drcr">3. Debit &amp; credit</a>
+    <a href="#coa">4. The chart of accounts</a>
+    <a href="#voucher">5. Vouchers</a>
+    <a href="#party">6. Parties &amp; control accounts</a>
+    <a href="#books">7. From vouchers to reports</a>
+    <div class="grp">The statements</div>
+    <a href="#pl">8. Profit &amp; Loss</a>
+    <a href="#bs">9. Balance Sheet</a>
+    <a href="#aging">10. Credit &amp; aging</a>
+    <div class="grp">Trade</div>
+    <a href="#bills">11. Bills &amp; returns</a>
+    <a href="#vat">12. VAT in Nepal</a>
+    <a href="#stock">13. Stock</a>
+    <a href="#import">14. Imports &amp; landed cost</a>
+    <div class="grp">The year</div>
+    <a href="#year">15. Fiscal year &amp; opening balances</a>
+    <a href="#control">16. Controls &amp; audit trail</a>
+    <div class="grp">Talking about it</div>
+    <a href="#qa">17. Stakeholder questions</a>
+    <a href="#glossary">18. Glossary</a>
+    <a href="#sources">19. Sources &amp; open checks</a>
+  </nav>
+  <button class="theme" id="themeBtn">Toggle light / dark</button>
+</aside>
+
+<main id="main">
+<div class="hero">
+  <h1>Accounting &amp; VAT — the domain guide</h1>
+  <p>Everything a developer needs to understand bookkeeping (<span class="np">लेखा</span>, lekha) and Nepali VAT, in plain English. No prior accounting knowledge assumed.</p>
+  <p>After reading, you should be able to work on SiddhiGL and answer questions from users, accountants and customers with confidence.</p>
+  <div class="meta">
+    <span class="pill blue">For developers new to accounting</span>
+    <span class="pill grey">Updated 2 Oct 2026</span>
+    <span class="pill">Companion to the <a href="SiddhiGL-Guide.html">SiddhiGL Guide</a></span>
+  </div>
+</div>
+
+<section id="start">
+  <h2>How to use this guide</h2>
+  <div class="grid3">
+    <div class="card"><h4>Read in order</h4><p>Each section builds on the one before. Sections 1–7 take about 30 minutes. That is enough to work on most of the app.</p></div>
+    <div class="card"><h4>Use the boxes</h4><p><span class="say-tag">Say it in 30 seconds</span> gives an answer you can say out loud in a meeting. <span class="app-tag">In SiddhiGL</span> tells you where it shows up in the app.</p></div>
+    <div class="card"><h4>Trust levels</h4><p><span class="pill blue">Standard</span> textbook accounting. <span class="pill ok">Verified</span> read from SiddhiGL's code or live database. <span class="pill warn">Check</span> tax rule from secondary sources; confirm with IRD or an accountant.</p></div>
+  </div>
+  <p class="small">Examples use round numbers in Nepali Rupees (NPR). Dr means debit, Cr means credit. Nepali terms appear once in Devanagari, then in roman letters.</p>
+</section>
+
+<section id="minute">
+  <h2>The whole thing in one minute</h2>
+  <div class="say"><b>Say it in 30 seconds</b>Bookkeeping records every money event twice: where the value came from and where it went. The two sides must be equal, which is how errors show up. Every account is one of five kinds: things you own, things you owe, the owner's stake, income, and expenses. At any moment, what you own equals what you owe plus the owner's stake. Reports are just different ways of adding up the same list of entries.</div>
+  <div class="grid2">
+    <div class="card"><h4>The one idea to remember</h4><p><b>Debits always equal credits.</b> In one entry, in one day, in the whole year. If they don't, something is wrong.</p></div>
+    <div class="card"><h4>The one rule SiddhiGL follows</h4><p><b>The list of entries is the truth.</b> No balance is ever stored. Every report is calculated fresh from <code>tran_head</code> and <code>tran_detail</code>.</p></div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section id="double">
+  <h2><span class="n">1</span>Every entry has two sides</h2>
+  <p class="lead">This is "double entry". It is about 500 years old and every accounting system uses it.</p>
+  <p>Money never appears from nowhere. If cash goes up, something else explains it: a sale, a loan, a customer paying a bill. Double entry writes down both halves.</p>
+  <div class="tbl"><table>
+    <tr><th>What happened</th><th>One side</th><th>Other side</th></tr>
+    <tr><td class="k">Owner puts 100,000 into the business</td><td>Bank goes up 100,000</td><td>Owner's capital goes up 100,000</td></tr>
+    <tr><td class="k">Pay 20,000 rent from bank</td><td>Rent expense goes up 20,000</td><td>Bank goes down 20,000</td></tr>
+    <tr><td class="k">Sell on credit for 10,000</td><td>Customer owes us 10,000</td><td>Sales income goes up 10,000</td></tr>
+    <tr><td class="k">Customer pays the 10,000</td><td>Bank goes up 10,000</td><td>Customer owes us 10,000 less</td></tr>
+  </table></div>
+  <div class="say"><b>Say it in 30 seconds</b>Every transaction touches at least two accounts by the same amount. It is a built-in error check: if the two sides don't match, the entry is refused.</div>
+  <div class="app"><b>In SiddhiGL</b>A voucher is one header row (<code>tran_head</code>) plus two or more lines (<code>tran_detail</code>). <code>save_voucher</code> rejects it unless total debit equals total credit.</div>
+</section>
+
+<!-- 2 -->
+<section id="five">
+  <h2><span class="n">2</span>Five kinds of account</h2>
+  <p class="lead">Every account belongs to exactly one class.</p>
+  <div class="tbl"><table>
+    <tr><th>Class</th><th>Code</th><th>Plain meaning</th><th>Examples</th><th>Shows on</th></tr>
+    <tr><td class="k">Asset</td><td><code>A</code></td><td>What the business owns or is owed.</td><td>Cash, bank, stock, customers who owe us, vehicles</td><td>Balance Sheet</td></tr>
+    <tr><td class="k">Liability</td><td><code>L</code></td><td>What the business owes to outsiders.</td><td>Suppliers we owe, loans, VAT to pay</td><td>Balance Sheet</td></tr>
+    <tr><td class="k">Equity</td><td><code>E</code></td><td>The owner's stake: money put in plus profit kept.</td><td>Capital, reserves, drawings</td><td>Balance Sheet</td></tr>
+    <tr><td class="k">Income</td><td><code>I</code></td><td>What the business earns.</td><td>Sales, service income</td><td>Profit &amp; Loss</td></tr>
+    <tr><td class="k">Expense</td><td><code>O</code></td><td>What it costs to run the business.</td><td>Purchases, salary, rent, utilities</td><td>Profit &amp; Loss</td></tr>
+  </table></div>
+  <h3>The accounting equation</h3>
+  <div class="diagram">
+  <svg viewBox="0 0 820 150" role="img" aria-label="Assets equal liabilities plus equity">
+    <rect x="20" y="30" width="350" height="60" rx="8" class="sv-client"/>
+    <text x="195" y="66" text-anchor="middle" class="sv-t">Assets  500,000</text>
+    <text x="410" y="68" text-anchor="middle" class="sv-t" style="font-size:22px">=</text>
+    <rect x="450" y="30" width="140" height="60" rx="8" class="sv-cf"/>
+    <text x="520" y="58" text-anchor="middle" class="sv-t">Liabilities</text>
+    <text x="520" y="76" text-anchor="middle" class="sv-s">200,000</text>
+    <rect x="590" y="30" width="210" height="60" rx="8" class="sv-db"/>
+    <text x="695" y="58" text-anchor="middle" class="sv-t">Equity</text>
+    <text x="695" y="76" text-anchor="middle" class="sv-s">300,000</text>
+    <text x="20" y="118" class="sv-s">Everything the business owns was paid for either with borrowed money or with the owner's money.</text>
+    <text x="20" y="136" class="sv-s">Profit belongs to the owner, so income raises equity and expenses lower it.</text>
+  </svg>
+  </div>
+  <div class="say"><b>Say it in 30 seconds</b>Assets = Liabilities + Equity, always. Income and expenses are the story of how equity changed during the year. At year end their difference, the profit, becomes part of equity.</div>
+  <div class="app"><b>In SiddhiGL</b>The class lives on the Account Type as <code>acc_class</code>. Expense is stored as the letter <code>O</code>, not <code>E</code> or <code>X</code>; <code>E</code> is Equity. Equity is its own class and is never mixed into liabilities. <span class="pill ok">Verified</span></div>
+</section>
+
+<!-- 3 -->
+<section id="drcr">
+  <h2><span class="n">3</span>Debit &amp; credit</h2>
+  <p class="lead">The part that confuses everyone. It is only a naming rule for the two sides.</p>
+  <p>Forget "debit card" and "credit to your account"; those are the bank's view of you. In bookkeeping, <b>debit (Dr) just means the left side and credit (Cr) the right side</b>. Whether that is an increase depends on the class.</p>
+  <div class="tbl"><table>
+    <tr><th>Class</th><th>Increases with</th><th>Decreases with</th><th>Normal balance</th></tr>
+    <tr><td class="k">Asset</td><td>Debit</td><td>Credit</td><td>Debit</td></tr>
+    <tr><td class="k">Expense</td><td>Debit</td><td>Credit</td><td>Debit</td></tr>
+    <tr><td class="k">Liability</td><td>Credit</td><td>Debit</td><td>Credit</td></tr>
+    <tr><td class="k">Equity</td><td>Credit</td><td>Debit</td><td>Credit</td></tr>
+    <tr><td class="k">Income</td><td>Credit</td><td>Debit</td><td>Credit</td></tr>
+  </table></div>
+  <div class="callout"><b>Memory aid</b>Things you <b>have or spend</b> (assets, expenses) grow on the debit side. Things that explain <b>where the money came from</b> (liabilities, equity, income) grow on the credit side.</div>
+  <h3>The four entries from section 1, written properly</h3>
+  <div class="tbl"><table>
+    <tr><th>Event</th><th>Debit</th><th>Credit</th><th>Amount</th></tr>
+    <tr><td class="k">Owner invests</td><td>Bank (asset up)</td><td>Capital (equity up)</td><td class="num">100,000</td></tr>
+    <tr><td class="k">Pay rent</td><td>Rent (expense up)</td><td>Bank (asset down)</td><td class="num">20,000</td></tr>
+    <tr><td class="k">Credit sale</td><td>Customer (asset up)</td><td>Sales (income up)</td><td class="num">10,000</td></tr>
+    <tr><td class="k">Customer pays</td><td>Bank (asset up)</td><td>Customer (asset down)</td><td class="num">10,000</td></tr>
+  </table></div>
+  <p>After these four, Bank shows 100,000 − 20,000 + 10,000 = <b>90,000 debit</b>. The customer shows 10,000 − 10,000 = nil.</p>
+  <div class="say"><b>Say it in 30 seconds</b>Debit and credit are left and right. Assets and expenses go up on the left; liabilities, equity and income go up on the right. A negative-looking balance on the "wrong" side is a warning sign, for example a bank account in credit means an overdraft.</div>
+  <div class="app"><b>In SiddhiGL</b>The normal side is <code>bal_type</code> on the Account Type: <code>D</code> or <code>C</code>. Reports use it to decide which column a balance appears in.</div>
+</section>
+
+<!-- 4 -->
+<section id="coa">
+  <h2><span class="n">4</span>The chart of accounts</h2>
+  <p class="lead">The list of every account the business uses, arranged as a tree.</p>
+  <p>The tree has two layers of meaning. <b>Account Types</b> are the headings and sub-headings that shape the reports. <b>Accounts</b> are the real ledgers where money is posted. Only the lowest headings, called <b>posting level</b>, can hold accounts.</p>
+  <div class="tbl"><table>
+    <tr><th>Level</th><th>Code</th><th>Name</th><th>Kind</th></tr>
+    <tr><td>Class heading</td><td class="k">1</td><td>ASSETS</td><td>Heading</td></tr>
+    <tr><td>Group</td><td class="k">101</td><td>CASH AND BANK</td><td>Heading</td></tr>
+    <tr><td>Posting-level type</td><td class="k">10102</td><td>BANK</td><td>Posting level</td></tr>
+    <tr><td>Account</td><td class="k">1010201</td><td>Nabil Bank – Current A/C</td><td>Ledger account</td></tr>
+    <tr><td>Account</td><td class="k">1010202</td><td>NIC Asia – Savings</td><td>Ledger account</td></tr>
+  </table></div>
+  <p class="small">Real codes from the Trading template. The first digit is the class: 1 assets, 2 liabilities, 3 income, 4 expense, 5 equity. <span class="pill ok">Verified</span></p>
+  <ul>
+    <li><b>Account number</b> = type code padded to 5 digits + a 2-digit sequence. Type <code>10102</code> → accounts <code>1010201</code>, <code>1010202</code> …</li>
+    <li>You post to accounts, never to headings.</li>
+    <li>Reports add accounts up into their type, types into groups, groups into the class.</li>
+  </ul>
+  <div class="say"><b>Say it in 30 seconds</b>The chart of accounts is the business's filing system. Headings give the reports their shape; accounts hold the entries. A good chart is small: enough accounts to answer the owner's questions, no more.</div>
+  <div class="app"><b>In SiddhiGL</b><code>account_types</code> is the tree (<code>parent_code</code>, <code>tran_level</code>). <code>chart_of_accounts</code> holds the accounts. The Setup Wizard's <b>Generate Accounts</b> makes one account per posting-level type. Some types carry an <code>acc_group</code> tag (SALES, PURCHASE, CASH, BANK …) so the system can find them for the trading account.</div>
+</section>
+
+<!-- 5 -->
+<section id="voucher">
+  <h2><span class="n">5</span>Vouchers</h2>
+  <p class="lead">A voucher is one complete entry: a number, a date, a description, and balanced lines.</p>
+  <div class="tbl"><table>
+    <tr><th>Type</th><th>Name</th><th>Used for</th><th>Typical entry</th></tr>
+    <tr><td class="k">JV</td><td>Journal Voucher</td><td>Anything without cash: adjustments, corrections, depreciation, netting a customer against a supplier.</td><td>Dr Depreciation / Cr Accumulated Depreciation</td></tr>
+    <tr><td class="k">PV</td><td>Payment Voucher</td><td>Money going out.</td><td>Dr Supplier / Cr Bank</td></tr>
+    <tr><td class="k">RV</td><td>Receipt Voucher</td><td>Money coming in.</td><td>Dr Bank / Cr Customer</td></tr>
+    <tr><td class="k">SB, PB, SR, PR</td><td>Bills and returns</td><td>Sales and purchases. See <a href="#bills">section 11</a>.</td><td>Built by the system</td></tr>
+    <tr><td class="k">ADJ, IMP</td><td>Stock adjustment, import landing</td><td>See sections <a href="#stock">13</a> and <a href="#import">14</a>.</td><td>Built by the system</td></tr>
+    <tr><td class="k">OB, YC, VOID</td><td>Opening balance, year close, void</td><td>Housekeeping entries.</td><td></td></tr>
+  </table></div>
+  <h3>Life of a voucher</h3>
+  <div class="flow"><span>Saved</span><i>→ a senior checks it →</i><span>Approved</span><i>→ made final →</i><span>Posted</span></div>
+  <p>Separating the person who enters from the person who approves is a basic control against mistakes and fraud. Once posted, an entry is never edited. A mistake is fixed by a new entry that reverses it, so the history stays honest.</p>
+  <div class="say"><b>Say it in 30 seconds</b>A voucher is a balanced entry with a number. Payment and receipt vouchers are for cash; journal vouchers are for everything else. Entries are checked, then posted, and after that they are corrected only by another entry, never by rubbing out.</div>
+  <div class="app"><b>In SiddhiGL</b>Status is <code>unapproved</code> → <code>approved</code> → <code>posted</code>. Approving and posting need the manager role. Voucher numbers are issued by the database per fiscal year. Most reports can show "posted only" or include unposted entries, marked provisional.</div>
+</section>
+
+<!-- 6 -->
+<section id="party">
+  <h2><span class="n">6</span>Parties &amp; control accounts</h2>
+  <p class="lead">How one ledger account can stand for a thousand customers.</p>
+  <p>A business with 1,000 customers does not want 1,000 accounts in its chart. Instead it keeps <b>one</b> account, Sundry Debtors, and a separate list of customers. Every line posted to Sundry Debtors also names the customer.</p>
+  <div class="diagram">
+  <svg viewBox="0 0 820 190" role="img" aria-label="One control account totals many party balances">
+    <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--ink-soft)"/></marker></defs>
+    <rect x="20" y="20" width="250" height="150" rx="10" class="sv-box"/>
+    <text x="34" y="44" class="sv-t">Parties (customers)</text>
+    <text x="34" y="70" class="sv-s">Sharma Traders</text><text x="256" y="70" text-anchor="end" class="sv-s">40,000</text>
+    <text x="34" y="92" class="sv-s">Kathmandu Stationers</text><text x="256" y="92" text-anchor="end" class="sv-s">25,000</text>
+    <text x="34" y="114" class="sv-s">Himal Suppliers</text><text x="256" y="114" text-anchor="end" class="sv-s">35,000</text>
+    <text x="34" y="150" class="sv-t">Total</text><text x="256" y="150" text-anchor="end" class="sv-t">100,000</text>
+    <path d="M270 95 H388" class="sv-line" marker-end="url(#ar2)"/>
+    <text x="290" y="86" class="sv-s">must always equal</text>
+    <rect x="390" y="50" width="250" height="90" rx="10" class="sv-client"/>
+    <text x="404" y="76" class="sv-t">Sundry Debtors (control)</text>
+    <text x="404" y="98" class="sv-s">one account in the chart</text>
+    <text x="404" y="122" class="sv-t">Balance 100,000 Dr</text>
+    <path d="M640 95 H688" class="sv-line" marker-end="url(#ar2)"/>
+    <rect x="690" y="65" width="115" height="60" rx="10" class="sv-db"/>
+    <text x="747" y="92" text-anchor="middle" class="sv-t">Balance</text>
+    <text x="747" y="110" text-anchor="middle" class="sv-t">Sheet</text>
+  </svg>
+  </div>
+  <div class="tbl"><table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td class="k">Debtor (D)</td><td>Someone who owes us. Usually a customer. Also called a receivable.</td></tr>
+    <tr><td class="k">Creditor (C)</td><td>Someone we owe. Usually a supplier. Also called a payable.</td></tr>
+    <tr><td class="k">Sundry Debtors / Sundry Creditors</td><td>The two standard control accounts. "Sundry" just means "various".</td></tr>
+    <tr><td class="k">Subsidiary ledger</td><td>The per-party detail behind a control account.</td></tr>
+  </table></div>
+  <div class="say"><b>Say it in 30 seconds</b>A control account is one line in the books that totals many people. The Balance Sheet shows the total; the party ledger shows who makes it up. The two must always agree, so every posting to a control account must name a party.</div>
+  <div class="app"><b>In SiddhiGL</b>Parties live in <code>parties</code>, outside the chart of accounts, each linked to a control account. A control account has <code>requires_party = true</code>, and every screen refuses a line on it without a party. The party key is tenant + type + code, so the same firm can be both a Debtor and a Creditor. To net them off, pass a Journal Voucher: Dr Sundry Creditors (party), Cr Sundry Debtors (party).</div>
+</section>
+
+<!-- 7 -->
+<section id="books">
+  <h2><span class="n">7</span>From vouchers to reports</h2>
+  <p class="lead">Every report is the same entries, sorted and added differently.</p>
+  <div class="flow"><span>Vouchers</span><i>→ sorted by date →</i><span>Day Book</span></div>
+  <div class="flow"><span>Vouchers</span><i>→ sorted by account →</i><span>Ledger</span><i>→ one balance per account →</i><span>Trial Balance</span><i>→ split by class →</i><span>P&amp;L + Balance Sheet</span></div>
+  <div class="tbl"><table>
+    <tr><th>Book</th><th>Answers</th><th>How to read it</th></tr>
+    <tr><td class="k">Day Book</td><td>What was entered today?</td><td>Every voucher in date order, with its lines.</td></tr>
+    <tr><td class="k">Ledger</td><td>What happened in this one account?</td><td>Opening balance, each entry, running balance, closing balance.</td></tr>
+    <tr><td class="k">Party ledger</td><td>What does this customer owe, and why?</td><td>The same, for one party inside a control account.</td></tr>
+    <tr><td class="k">Trial Balance</td><td>Do the books balance?</td><td>Every account with its balance in a debit or credit column. The two columns must total the same.</td></tr>
+  </table></div>
+  <div class="callout"><b>What a Trial Balance does and does not prove</b>Equal totals prove every entry was balanced. They do not prove the entries are right. Rent posted to Salary still balances.</div>
+  <div class="say"><b>Say it in 30 seconds</b>The Day Book is the diary, the Ledger is the diary re-sorted by account, and the Trial Balance is the summary of the Ledger. If the Trial Balance does not balance, stop and find out why before trusting any other report.</div>
+  <div class="app"><b>In SiddhiGL</b><code>get_day_book</code>, <code>get_ledger</code>, <code>get_trial_balance</code>. The Trial Balance is the first check after setting up a tenant and after entering opening balances.</div>
+</section>
+
+<!-- 8 -->
+<section id="pl">
+  <h2><span class="n">8</span>Profit &amp; Loss</h2>
+  <p class="lead">Did the business make money over a period?</p>
+  <p>Take every Income and Expense account for a date range. Income minus expenses is the profit. A trading business shows it in two steps.</p>
+  <div class="tbl"><table>
+    <tr><th>Trading business, one month</th><th></th><th></th></tr>
+    <tr><td>Sales</td><td></td><td class="num">10,000</td></tr>
+    <tr><td>Opening stock</td><td class="num">0</td><td></td></tr>
+    <tr><td>+ Purchases</td><td class="num">6,000</td><td></td></tr>
+    <tr><td>− Closing stock</td><td class="num">(2,000)</td><td></td></tr>
+    <tr><td class="k">= Cost of goods sold</td><td></td><td class="num">(4,000)</td></tr>
+    <tr><td class="k">Gross profit</td><td></td><td class="num"><b>6,000</b></td></tr>
+    <tr><td>− Rent, salary, other expenses</td><td></td><td class="num">(2,500)</td></tr>
+    <tr><td class="k">Net profit</td><td></td><td class="num"><b>3,500</b></td></tr>
+  </table></div>
+  <ul>
+    <li><b>Gross profit</b> = sales minus the cost of the goods actually sold. It shows whether the trade itself is profitable.</li>
+    <li><b>Net profit</b> = gross profit minus running costs.</li>
+    <li>A <b>service</b> business has no stock, so it goes straight from income to net profit.</li>
+    <li><b>Cost of goods sold (COGS)</b> is not the same as purchases. Goods bought but still on the shelf are not a cost yet; they are closing stock.</li>
+  </ul>
+  <h3>Periodic or perpetual</h3>
+  <div class="grid2">
+    <div class="card"><h4>Periodic</h4><p>Work out cost of goods sold once per period with the formula above. Simple. Needs a closing stock figure.</p></div>
+    <div class="card"><h4>Perpetual</h4><p>Post a cost entry on every single sale. Profit is always current, but every sale needs an exact cost.</p></div>
+  </div>
+  <div class="say"><b>Say it in 30 seconds</b>Profit &amp; Loss covers a period. Gross profit is sales less the cost of what was sold; net profit takes off the running costs too. We use the periodic method: cost of sales is opening stock plus purchases less closing stock.</div>
+  <div class="app"><b>In SiddhiGL</b><code>get_profit_loss</code> detects Service or Trading from <code>company_config.business_type</code>. The method is <b>periodic</b>: a sale does not post a cost entry. Do not add one without an explicit decision. The trading layout relies on six tagged accounts: Sales, Purchases, Direct Expenses, Opening Stock, Closing Stock (P&amp;L), Closing Stock (Inventory).</div>
+</section>
+
+<!-- 9 -->
+<section id="bs">
+  <h2><span class="n">9</span>Balance Sheet</h2>
+  <p class="lead">What does the business own and owe on one particular day?</p>
+  <div class="tbl"><table>
+    <tr><th>Assets</th><th></th><th>Liabilities &amp; equity</th><th></th></tr>
+    <tr><td>Bank</td><td class="num">97,500</td><td>Sundry Creditors</td><td class="num">6,780</td></tr>
+    <tr><td>Sundry Debtors</td><td class="num">11,300</td><td>VAT Payable (net)</td><td class="num">520</td></tr>
+    <tr><td>Closing stock</td><td class="num">2,000</td><td>Capital</td><td class="num">100,000</td></tr>
+    <tr><td></td><td class="num"></td><td>Profit for the period</td><td class="num">3,500</td></tr>
+    <tr><td class="k">Total</td><td class="num"><b>110,800</b></td><td class="k">Total</td><td class="num"><b>110,800</b></td></tr>
+  </table></div>
+  <p class="small">The same small business as sections 8, 11 and 12: 100,000 capital in the bank, one credit sale, one credit purchase, 2,500 of expenses paid from the bank.</p>
+  <ul>
+    <li>P&amp;L is a film of a period. The Balance Sheet is a photograph of one date.</li>
+    <li>The period's profit appears on the Balance Sheet as part of equity. That link is why the two sides agree.</li>
+    <li><b>Current</b> items turn into cash within a year (bank, debtors, stock, creditors). <b>Fixed</b> or long-term items do not (land, vehicles, long loans).</li>
+    <li><b>Depreciation</b> spreads the cost of a fixed asset over its life: Dr Depreciation (expense), Cr Accumulated Depreciation (which reduces the asset).</li>
+  </ul>
+  <div class="say"><b>Say it in 30 seconds</b>The Balance Sheet lists what the business owns on the left and how that was paid for on the right. The totals must match. If they don't, the profit figure or an opening balance is wrong.</div>
+  <div class="app"><b>In SiddhiGL</b><code>get_balance_sheet(p_as_of)</code> groups section → group → account and prints a "Balanced" check row. It includes the running profit so the sides agree mid-year.</div>
+</section>
+
+<!-- 10 -->
+<section id="aging">
+  <h2><span class="n">10</span>Credit &amp; aging</h2>
+  <p class="lead">Selling on credit is easy. Collecting is the work.</p>
+  <ul>
+    <li><b>Credit days</b>: how long a customer has to pay. Due date = bill date + credit days.</li>
+    <li><b>Aging</b>: unpaid amounts sorted by how overdue they are.</li>
+  </ul>
+  <div class="tbl"><table>
+    <tr><th>Customer</th><th>0–30 days</th><th>31–60</th><th>61–90</th><th>Over 90</th><th>Total</th></tr>
+    <tr><td class="k">Sharma Traders</td><td class="num">25,000</td><td class="num">15,000</td><td class="num"></td><td class="num"></td><td class="num">40,000</td></tr>
+    <tr><td class="k">Himal Suppliers</td><td class="num"></td><td class="num"></td><td class="num">10,000</td><td class="num">25,000</td><td class="num">35,000</td></tr>
+  </table></div>
+  <p>The further right an amount sits, the less likely it is to be collected. The same report run for suppliers shows which bills we must pay first.</p>
+  <div class="say"><b>Say it in 30 seconds</b>Aging tells the owner who owes money and for how long. Old debts are the ones to chase. It is the report owners look at most after the bank balance.</div>
+  <div class="app"><b>In SiddhiGL</b>Credit days come from the party (<code>due_days</code>) or the company default for sales and for purchases. The four bucket sizes are set in Settings (<code>age_b1</code>–<code>age_b4</code>). <code>get_aging</code> runs in receivable or payable mode.</div>
+</section>
+
+<!-- 11 -->
+<section id="bills">
+  <h2><span class="n">11</span>Bills &amp; returns</h2>
+  <p class="lead">Users think in bills. The system turns each one into a voucher.</p>
+  <h3>A credit sale with VAT</h3>
+  <p>Sell 10 units at 1,000 each. VAT is 13%.</p>
+  <div class="tbl"><table>
+    <tr><th>Line</th><th>Dr</th><th>Cr</th></tr>
+    <tr><td>Customer (Sundry Debtors + party)</td><td class="num">11,300</td><td class="num"></td></tr>
+    <tr><td>Sales</td><td class="num"></td><td class="num">10,000</td></tr>
+    <tr><td>VAT Payable</td><td class="num"></td><td class="num">1,300</td></tr>
+    <tr><td class="k">Total</td><td class="num"><b>11,300</b></td><td class="num"><b>11,300</b></td></tr>
+  </table></div>
+  <h3>A credit purchase with VAT</h3>
+  <p>Buy goods for 6,000 plus 13% VAT.</p>
+  <div class="tbl"><table>
+    <tr><th>Line</th><th>Dr</th><th>Cr</th></tr>
+    <tr><td>Purchases</td><td class="num">6,000</td><td class="num"></td></tr>
+    <tr><td>VAT Receivable</td><td class="num">780</td><td class="num"></td></tr>
+    <tr><td>Supplier (Sundry Creditors + party)</td><td class="num"></td><td class="num">6,780</td></tr>
+    <tr><td class="k">Total</td><td class="num"><b>6,780</b></td><td class="num"><b>6,780</b></td></tr>
+  </table></div>
+  <ul>
+    <li><b>Cash sale or purchase</b>: the same, but Bank or Cash replaces the party.</li>
+    <li><b>Sales return</b> (customer sends goods back): the sale entry reversed. Dr Sales, Dr VAT Payable, Cr Customer.</li>
+    <li><b>Purchase return</b> (we send goods back): the purchase entry reversed.</li>
+    <li>VAT is never income or expense for a registered business. It is money held for, or owed by, the government.</li>
+  </ul>
+  <div class="say"><b>Say it in 30 seconds</b>A sales bill debits the customer and credits sales and VAT. A purchase bill debits purchases and VAT and credits the supplier. Returns are the same entries backwards. The user fills in items and prices; the system writes the accounting.</div>
+  <div class="app"><b>In SiddhiGL</b>One form handles four types: <code>SB</code>, <code>PB</code>, <code>SR</code>, <code>PR</code>. <code>bill_save</code> builds the voucher from two yes/no facts: "is this the sales side?" and "do we debit the party?". Bills post immediately, with no approval step. A wrong bill is voided by a manager and entered again. Each line can be marked taxable or not.</div>
+</section>
+
+<!-- 12 -->
+<section id="vat">
+  <h2><span class="n">12</span>VAT in Nepal</h2>
+  <p class="lead">Value Added Tax (<span class="np">मूल्य अभिवृद्धि कर</span>, mulya abhibriddhi kar). The business collects it for the government.</p>
+  <div class="say"><b>Say it in 30 seconds</b>A registered business adds 13% VAT to its sales and pays 13% VAT on its purchases. Each month it pays the government the difference: VAT collected minus VAT paid. It must keep a sales register and a purchase register and file a return with IRD.</div>
+  <h3>How the monthly amount is worked out</h3>
+  <div class="tbl"><table>
+    <tr><th>Item</th><th>Name</th><th>Amount</th></tr>
+    <tr><td>VAT charged on sales (10,000 × 13%)</td><td class="k">Output VAT</td><td class="num">1,300</td></tr>
+    <tr><td>VAT paid on purchases (6,000 × 13%)</td><td class="k">Input VAT (input tax credit)</td><td class="num">(780)</td></tr>
+    <tr><td class="k">Pay to IRD</td><td></td><td class="num"><b>520</b></td></tr>
+  </table></div>
+  <p>If input VAT is larger, the difference is a credit carried forward. Each business in a chain pays VAT only on the value it added, which is where the name comes from.</p>
+  <h3>The facts</h3>
+  <div class="tbl"><table>
+    <tr><th>Topic</th><th>Rule</th><th>Trust</th></tr>
+    <tr><td class="k">Law and authority</td><td>VAT Act 2052. Run by the Inland Revenue Department (IRD, <span class="np">आन्तरिक राजस्व विभाग</span>).</td><td><span class="pill blue">Standard</span></td></tr>
+    <tr><td class="k">Standard rate</td><td>13%.</td><td><span class="pill blue">Standard</span></td></tr>
+    <tr><td class="k">Zero-rated (0%)</td><td>Mainly exports. Input VAT can still be claimed.</td><td><span class="pill blue">Standard</span></td></tr>
+    <tr><td class="k">Exempt</td><td>Listed in Schedule 1 of the Act: basic farm produce, health, education, financial services and others. No VAT charged, and no input credit.</td><td><span class="pill blue">Standard</span></td></tr>
+    <tr><td class="k">Who must register</td><td>Yearly turnover above NPR 50 lakh for goods; NPR 30 lakh for services or mixed. Some sectors must register from the first sale.</td><td><span class="pill warn">Check</span></td></tr>
+    <tr><td class="k">Return</td><td>Monthly, by the 25th of the following Nepali month. A few sectors may file less often.</td><td><span class="pill warn">Check</span></td></tr>
+    <tr><td class="k">PAN</td><td>Permanent Account Number: the tax ID of a business. A VAT-registered firm's PAN is also its VAT number.</td><td><span class="pill blue">Standard</span></td></tr>
+    <tr><td class="k">Tax invoice</td><td>Must show seller and buyer names and PAN, date, serial number, items, taxable value and VAT.</td><td><span class="pill blue">Standard</span></td></tr>
+    <tr><td class="k">Late filing and payment</td><td>Fines and interest apply. Amounts change with each Finance Act.</td><td><span class="pill warn">Check</span></td></tr>
+  </table></div>
+  <h3>The registers</h3>
+  <div class="tbl"><table>
+    <tr><th>Register</th><th>Contains</th><th>Key columns</th></tr>
+    <tr><td class="k np">बिक्री खाता Bikri Khata</td><td>Every sales bill in the period.</td><td>Date (BS), bill no, buyer name, buyer PAN, total, exempt sales, taxable sales, VAT, exports.</td></tr>
+    <tr><td class="k np">खरिद खाता Kharid Khata</td><td>Every purchase bill and every import.</td><td>Date (BS), bill no or <span class="np">प्रज्ञापन पत्र</span> no, supplier name and PAN, total, exempt, taxable purchase and VAT, taxable import (<span class="np">पैठारी</span>) and VAT, capital purchases.</td></tr>
+    <tr><td class="k">Return registers</td><td>Sales returns (credit notes) and purchase returns (debit notes).</td><td>The same shape, for returns.</td></tr>
+  </table></div>
+  <div class="app"><b>In SiddhiGL</b>
+    <ul>
+      <li>VAT % and the two VAT accounts are set in <b>Settings</b>. Until VAT Payable and VAT Receivable are linked there, bills cannot calculate VAT.</li>
+      <li>Bikri Khata and Kharid Khata export real Excel files in IRD's layout. Kharid Khata merges purchase bills with landed import shipments.</li>
+      <li>One row per bill. The date column is BS text. PAN comes from the Party master.</li>
+      <li>Return registers are on screen and CSV; IRD's Excel layout has not been supplied yet.</li>
+      <li>The VAT payable figure is the balance of VAT Payable less VAT Receivable. There is no VAT return screen and no "pay VAT" helper; paying IRD is an ordinary Payment Voucher.</li>
+    </ul>
+  </div>
+  <div class="callout amber"><b>Not handled yet</b>TDS (tax deducted at source), excise, the capital-purchase column, exports as a separate column, and the direct link to IRD's Central Billing Monitoring System. The template has a "TDS Payables" account type, but nothing calculates TDS.</div>
+</section>
+
+<!-- 13 -->
+<section id="stock">
+  <h2><span class="n">13</span>Stock</h2>
+  <p class="lead">How many do we have, and what are they worth?</p>
+  <h3>Two questions, two ledgers</h3>
+  <div class="grid2">
+    <div class="card"><h4>Quantity</h4><p>A stock ledger: every movement in or out, per item. Balance = in − out.</p></div>
+    <div class="card"><h4>Value</h4><p>Units cost different amounts over time, so you need a rule for what one unit is worth.</p></div>
+  </div>
+  <h3>Weighted average, worked</h3>
+  <div class="tbl"><table>
+    <tr><th>Movement</th><th>Qty</th><th>Rate</th><th>Value</th><th>Balance qty</th><th>Average rate</th></tr>
+    <tr><td class="k">Buy</td><td class="num">10</td><td class="num">100</td><td class="num">1,000</td><td class="num">10</td><td class="num">100.00</td></tr>
+    <tr><td class="k">Buy</td><td class="num">10</td><td class="num">120</td><td class="num">1,200</td><td class="num">20</td><td class="num">110.00</td></tr>
+    <tr><td class="k">Sell</td><td class="num">−5</td><td class="num"></td><td class="num"></td><td class="num">15</td><td class="num">110.00</td></tr>
+  </table></div>
+  <p>Average rate = total cost of goods bought ÷ total quantity bought = 2,200 ÷ 20 = 110. Stock value = 15 × 110 = <b>1,650</b>.</p>
+  <div class="tbl"><table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td class="k">Weighted average</td><td>All units of an item share one average cost.</td></tr>
+    <tr><td class="k">FIFO</td><td>First in, first out: oldest cost is used first. Not used here.</td></tr>
+    <tr><td class="k">Batch / lot</td><td>A group of units bought together, often with one expiry date.</td></tr>
+    <tr><td class="k">Stock adjustment</td><td>Writing off lost or damaged goods: Dr Loss (expense), Cr Inventory.</td></tr>
+    <tr><td class="k">Closing stock</td><td>The value of unsold goods at period end. Feeds the P&amp;L formula in <a href="#pl">section 8</a>.</td></tr>
+  </table></div>
+  <div class="say"><b>Say it in 30 seconds</b>We keep a quantity ledger per item and value stock at weighted average cost. Lost or damaged goods are written off with a stock adjustment. Expiry dates are tracked and reported, but the system does not choose which batch a sale takes.</div>
+  <div class="app"><b>In SiddhiGL</b>
+    <ul>
+      <li>Each item is either <code>QTY</code> (tracked) or <code>NONE</code> (a "bucket" item such as a service, with no count).</li>
+      <li><code>item_trans</code> is the stock ledger. Bills, returns, adjustments and import landings write to it.</li>
+      <li><b>Stock Balance</b> shows quantity and weighted-average value. <b>Near-Expiry</b> lists batches about to expire.</li>
+      <li>The stock ledger and the general ledger are <b>not</b> tied by automatic cost entries (periodic method). Closing stock for the P&amp;L is entered as an accounting figure.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 14 -->
+<section id="import">
+  <h2><span class="n">14</span>Imports &amp; landed cost</h2>
+  <p class="lead">What did the goods really cost by the time they reached the warehouse?</p>
+  <h3>The journey</h3>
+  <div class="flow"><span>Open LC at bank</span><i>→</i><span>Supplier ships</span><i>→</i><span>Customs clears</span><i>→</i><span>Bank pays supplier</span><i>→</i><span>Goods in stock</span></div>
+  <div class="tbl"><table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td class="k">LC (Letter of Credit)</td><td>The buyer's bank promises to pay the foreign supplier once shipping documents are presented. Protects both sides.</td></tr>
+    <tr><td class="k">TT</td><td>Telegraphic transfer: a plain bank transfer, no LC.</td></tr>
+    <tr><td class="k">Usance LC</td><td>An LC where payment is due some days after shipment (90, 120 …).</td></tr>
+    <tr><td class="k">Incoterm</td><td>Three-letter code saying who pays freight and insurance to which point: FOB, CFR, CIF.</td></tr>
+    <tr><td class="k">BL / AWB</td><td>Bill of Lading (sea) or Air Waybill: the transport document.</td></tr>
+    <tr><td class="k np">प्रज्ञापन पत्र Pragyapan Patra</td><td>The customs declaration. Shows assessable value, duty and import VAT.</td></tr>
+    <tr><td class="k">Customs duty</td><td>Tax on bringing goods in. A cost of the goods; not claimable.</td></tr>
+    <tr><td class="k">Import VAT</td><td>13% charged at customs on value plus duty. Claimable as input VAT, so not a cost.</td></tr>
+    <tr><td class="k">Booked / settled rate</td><td>The exchange rate expected when the LC opens, and the rate the bank really charges.</td></tr>
+    <tr><td class="k">Capitalize</td><td>Add a charge to the cost of the goods instead of booking it as an expense.</td></tr>
+  </table></div>
+  <h3>Worked example</h3>
+  <p>100 laptops at USD 500. Booked rate 150, settled rate 151. Duty 5%. Freight NPR 50,000, capitalized, owed to the forwarder.</p>
+  <div class="tbl"><table>
+    <tr><th>Step</th><th>Working</th><th>NPR</th></tr>
+    <tr><td class="k">Goods at booked rate</td><td>50,000 × 150</td><td class="num">7,500,000</td></tr>
+    <tr><td class="k">Customs duty</td><td>7,500,000 × 5%</td><td class="num">375,000</td></tr>
+    <tr><td class="k">Freight</td><td></td><td class="num">50,000</td></tr>
+    <tr><td class="k">Landed cost</td><td>7,500,000 + 375,000 + 50,000</td><td class="num"><b>7,925,000</b></td></tr>
+    <tr><td class="k">Per laptop</td><td>÷ 100</td><td class="num"><b>79,250</b></td></tr>
+    <tr><td class="k">Import VAT</td><td>(7,500,000 + 375,000) × 13%</td><td class="num">1,023,750</td></tr>
+    <tr><td class="k">Paid to supplier</td><td>50,000 × 151</td><td class="num">7,550,000</td></tr>
+    <tr><td class="k">Exchange loss</td><td>7,550,000 − 7,500,000</td><td class="num">50,000</td></tr>
+  </table></div>
+  <h4>The one voucher this creates</h4>
+  <div class="tbl"><table>
+    <tr><th>Line</th><th>Dr</th><th>Cr</th></tr>
+    <tr><td>Purchases (landed cost of goods)</td><td class="num">7,925,000</td><td class="num"></td></tr>
+    <tr><td>VAT Receivable (import VAT)</td><td class="num">1,023,750</td><td class="num"></td></tr>
+    <tr><td>Exchange loss</td><td class="num">50,000</td><td class="num"></td></tr>
+    <tr><td>Bank (supplier, at settled rate)</td><td class="num"></td><td class="num">7,550,000</td></tr>
+    <tr><td>Bank (customs: duty + VAT)</td><td class="num"></td><td class="num">1,398,750</td></tr>
+    <tr><td>Forwarder (Sundry Creditors + party)</td><td class="num"></td><td class="num">50,000</td></tr>
+    <tr><td class="k">Total</td><td class="num"><b>8,998,750</b></td><td class="num"><b>8,998,750</b></td></tr>
+  </table></div>
+  <p>With several items, duty and capitalized freight are shared by each item's share of the invoice value.</p>
+  <div class="say"><b>Say it in 30 seconds</b>Landed cost is the supplier's price plus duty plus the freight you choose to include, per unit. Import VAT is not part of it because you claim it back. If the bank's rate on payment day differs from the planned rate, the difference is an exchange gain or loss, not a cost of the goods.</div>
+  <div class="app"><b>In SiddhiGL</b>One Import Shipment = one LC. It stays an editable draft until <b>Land &amp; Post</b>, which shows this voucher as a preview first. Duty is always capitalized; each freight line has its own Capitalize tick and must name who is paid (a party or a bank account). One FX Gain/Loss account is used for both directions. Field-by-field help is in the <a href="SiddhiGL-Guide.html#lc">SiddhiGL Guide, section 7</a>.</div>
+</section>
+
+<!-- 15 -->
+<section id="year">
+  <h2><span class="n">15</span>Fiscal year &amp; opening balances</h2>
+  <p class="lead">Books are kept one year at a time.</p>
+  <ul>
+    <li>Nepal's fiscal year (<span class="np">आर्थिक वर्ष</span>, aarthik barsha) runs from <span class="np">साउन</span> Shrawan 1 to the end of <span class="np">असार</span> Ashadh: mid-July to mid-July.</li>
+    <li>It is written with two BS years: <b>2083/84</b> runs 17 July 2026 to 16 July 2027. <span class="pill ok">Verified</span></li>
+    <li>Document numbers restart each fiscal year: <code>SB-2083/84-0001</code>.</li>
+    <li>Tax law works in BS months. A "month" for VAT is a Nepali month.</li>
+  </ul>
+  <h3>Opening balances</h3>
+  <p>A business that moves to new software mid-life brings its balances with it: bank, stock, what each customer owes, loans, capital. These are entered once, as of the start date. Total opening debits must equal total opening credits; if they don't, the old books were not balanced or something was left out.</p>
+  <h3>Closing a year</h3>
+  <ol>
+    <li>Finish all entries; count stock; pass adjustments such as depreciation.</li>
+    <li>Income and expense accounts are reset to zero. Their net, the profit, moves into equity.</li>
+    <li>Asset, liability and equity balances carry forward as next year's opening balances.</li>
+    <li>The old period is locked so nobody can change it.</li>
+  </ol>
+  <div class="say"><b>Say it in 30 seconds</b>The Nepali fiscal year runs mid-July to mid-July. At year end, income and expenses start again from zero and the profit is added to the owner's equity. Everything else carries forward.</div>
+  <div class="app"><b>In SiddhiGL</b><code>fiscal_year</code> holds the code, AD dates and number counters. Dates are stored in AD and shown in both BS and AD. Opening balance is one figure on the account, and opening stock per item. <code>lock_date</code> in Settings blocks entries on or before a date. Voucher types <code>OB</code> and <code>YC</code> exist, but there is no year-close screen yet. <span class="pill warn">Check</span></div>
+</section>
+
+<!-- 16 -->
+<section id="control">
+  <h2><span class="n">16</span>Controls &amp; audit trail</h2>
+  <p class="lead">Why the software is strict.</p>
+  <div class="tbl"><table>
+    <tr><th>Control</th><th>What it prevents</th><th>In SiddhiGL</th></tr>
+    <tr><td class="k">Entries must balance</td><td>One-sided mistakes.</td><td>Refused at save.</td></tr>
+    <tr><td class="k">Maker and checker</td><td>One person entering and approving their own entry.</td><td>User enters; manager approves and posts.</td></tr>
+    <tr><td class="k">No deleting</td><td>Hiding history.</td><td>Masters are deactivated; documents are voided.</td></tr>
+    <tr><td class="k">Corrections by reversal</td><td>Silent edits to posted figures.</td><td>Void and re-enter.</td></tr>
+    <tr><td class="k">Audit trail</td><td>"Who changed this?" having no answer.</td><td>A database trigger records every insert, update and delete in <code>audit_log</code> with before and after values.</td></tr>
+    <tr><td class="k">Period lock</td><td>Changing a month already reported to IRD.</td><td>Lock date.</td></tr>
+    <tr><td class="k">Party on control accounts</td><td>Debtors total not matching the customer list.</td><td>Required on every screen.</td></tr>
+    <tr><td class="k">Roles</td><td>Staff seeing or doing more than their job needs.</td><td>viewer, user, manager, admin; checked in the database.</td></tr>
+  </table></div>
+  <div class="say"><b>Say it in 30 seconds</b>Accounting software must make it hard to change the past. We never delete, we log every change with who and when, and we split entry from approval. An auditor can trace any number on a report back to the voucher and the person.</div>
+</section>
+
+<!-- 17 -->
+<section id="qa">
+  <h2><span class="n">17</span>Questions stakeholders ask, with answers</h2>
+  <details open><summary>Why can't I just delete a wrong bill?</summary><p>Because the bill number, its VAT and its effect on the customer's balance may already be on a report or a tax return. Voiding keeps the record and cancels its effect. An auditor expects to see no gaps in bill numbers.</p></details>
+  <details><summary>Why can't I edit a posted voucher?</summary><p>Posted means final. If figures could change after posting, no report could be trusted from one day to the next. Pass a correcting entry, or void and re-enter.</p></details>
+  <details><summary>The Trial Balance doesn't balance. Is the software broken?</summary><p>The software refuses unbalanced entries, so the usual cause is opening balances that were entered with unequal debits and credits. Check those first.</p></details>
+  <details><summary>Why is my profit different from my cash in the bank?</summary><p>Profit counts sales you haven't been paid for and ignores money spent on stock still on the shelf, loans, and the owner's drawings. Cash is one account; profit is income minus expenses.</p></details>
+  <details><summary>I sold goods but the P&amp;L shows no cost of goods sold. Why?</summary><p>The system uses the periodic method. Cost of sales is opening stock plus purchases less closing stock, worked out for the period. It is not posted sale by sale.</p></details>
+  <details><summary>Why does the same firm appear twice in my party list?</summary><p>It is both a customer and a supplier. One record tracks what they owe you, the other what you owe them. A Journal Voucher nets the two when you both agree.</p></details>
+  <details><summary>Why isn't import VAT part of my item cost?</summary><p>You claim it back against the VAT on your sales, so it is not a cost. Duty is not claimable, so it is.</p></details>
+  <details><summary>Why did my exchange rate change the entry?</summary><p>The LC was planned at one rate and the bank paid at another. The stock is valued at the planned rate; the difference is shown separately as exchange gain or loss so it doesn't distort item costs.</p></details>
+  <details><summary>Why are dates shown twice?</summary><p>Nepali businesses and IRD work in Bikram Sambat. Banks, suppliers abroad and the database work in AD. Showing both avoids conversion mistakes.</p></details>
+  <details><summary>Can SiddhiGL file my VAT return?</summary><p>It produces the sales and purchase registers in IRD's Excel layout for upload. It does not submit to IRD itself.</p></details>
+  <details><summary>Is my data separate from other companies using SiddhiGL?</summary><p>Yes. Every row carries your company's code and every database function filters by it. See the <a href="SiddhiGL-Guide.html#arch-tenant">SiddhiGL Guide</a> for how, and for the open security items.</p></details>
+</section>
+
+<!-- 18 -->
+<section id="glossary">
+  <h2><span class="n">18</span>Glossary</h2>
+  <p class="lead">Type in the search box to filter.</p>
+  <div class="tbl"><table>
+    <tr><th>Term</th><th>Nepali</th><th>Meaning</th></tr>
+    <tr><td class="k">Account</td><td class="np">खाता (khata)</td><td>One ledger where entries of one kind are collected.</td></tr>
+    <tr><td class="k">Accrual</td><td></td><td>Recording income when earned and expenses when incurred, not when cash moves.</td></tr>
+    <tr><td class="k">Asset</td><td class="np">सम्पत्ति (sampatti)</td><td>Something owned or owed to the business.</td></tr>
+    <tr><td class="k">Balance Sheet</td><td class="np">वासलात (wasalat)</td><td>Assets, liabilities and equity on one date.</td></tr>
+    <tr><td class="k">Capital</td><td class="np">पूँजी (punji)</td><td>Money the owner put in.</td></tr>
+    <tr><td class="k">Cost centre</td><td></td><td>A tag for a branch, project or department.</td></tr>
+    <tr><td class="k">Credit (Cr)</td><td class="np">क्रेडिट / जम्मा</td><td>The right side of an entry.</td></tr>
+    <tr><td class="k">Credit note</td><td></td><td>Document for a sales return; reduces what the customer owes.</td></tr>
+    <tr><td class="k">Creditor</td><td class="np">साहु (sahu)</td><td>Someone the business owes.</td></tr>
+    <tr><td class="k">Debit (Dr)</td><td class="np">डेबिट / खर्च</td><td>The left side of an entry.</td></tr>
+    <tr><td class="k">Debit note</td><td></td><td>Document for a purchase return; reduces what we owe the supplier.</td></tr>
+    <tr><td class="k">Debtor</td><td class="np">आसामी (asami)</td><td>Someone who owes the business.</td></tr>
+    <tr><td class="k">Depreciation</td><td class="np">ह्रास कट्टी (hras katti)</td><td>Spreading a fixed asset's cost over its life.</td></tr>
+    <tr><td class="k">Drawings</td><td></td><td>Money the owner takes out for personal use. Reduces equity; not an expense.</td></tr>
+    <tr><td class="k">Equity</td><td></td><td>The owner's stake: capital plus kept profit, less drawings.</td></tr>
+    <tr><td class="k">Expense</td><td class="np">खर्च (kharcha)</td><td>A cost of running the business.</td></tr>
+    <tr><td class="k">Fiscal year</td><td class="np">आर्थिक वर्ष</td><td>The accounting year, Shrawan to Ashadh.</td></tr>
+    <tr><td class="k">Income</td><td class="np">आम्दानी (amdani)</td><td>What the business earns.</td></tr>
+    <tr><td class="k">Journal</td><td class="np">जर्नल</td><td>An entry not involving cash.</td></tr>
+    <tr><td class="k">Ledger</td><td class="np">खाता बही</td><td>All entries for one account, with a running balance.</td></tr>
+    <tr><td class="k">Liability</td><td class="np">दायित्व (dayitwa)</td><td>Something the business owes.</td></tr>
+    <tr><td class="k">Narration</td><td></td><td>The short explanation written on a voucher.</td></tr>
+    <tr><td class="k">PAN</td><td class="np">स्थायी लेखा नम्बर</td><td>Permanent Account Number; the tax ID.</td></tr>
+    <tr><td class="k">Payable</td><td></td><td>An amount we owe.</td></tr>
+    <tr><td class="k">Posting</td><td></td><td>Making an entry final in the ledger.</td></tr>
+    <tr><td class="k">Profit &amp; Loss</td><td class="np">नाफा नोक्सान हिसाब</td><td>Income less expenses for a period.</td></tr>
+    <tr><td class="k">Purchase</td><td class="np">खरिद (kharid)</td><td>Goods bought for resale.</td></tr>
+    <tr><td class="k">Receivable</td><td></td><td>An amount owed to us.</td></tr>
+    <tr><td class="k">Sales</td><td class="np">बिक्री (bikri)</td><td>Goods or services sold.</td></tr>
+    <tr><td class="k">TDS</td><td class="np">अग्रिम कर कट्टी</td><td>Tax deducted at source when paying certain bills, and paid to IRD on the payee's behalf.</td></tr>
+    <tr><td class="k">Trial Balance</td><td class="np">सन्तुलन परीक्षण</td><td>All account balances in two columns that must match.</td></tr>
+    <tr><td class="k">VAT</td><td class="np">मू.अ.कर (mu.a.kar)</td><td>Value Added Tax, 13%.</td></tr>
+    <tr><td class="k">Voucher</td><td class="np">भौचर</td><td>One numbered, balanced entry.</td></tr>
+  </table></div>
+  <p class="small">Nepali accounting words vary between firms; older books use <span class="np">नामे</span> (naame) for debit and <span class="np">जम्मा</span> (jamma) for credit. <span class="pill warn">Check</span> the wording your customers use before putting Nepali labels on screens.</p>
+</section>
+
+<!-- 19 -->
+<section id="sources">
+  <h2><span class="n">19</span>Sources &amp; open checks</h2>
+  <h3>What this guide was built from</h3>
+  <ul>
+    <li>SiddhiGL code: <code>src/views</code>, <code>src/services</code>, <code>src/lib/bs-calendar.ts</code>.</li>
+    <li>The live database on 2 Oct 2026: the <code>TPL-TRADING</code> account type tree, <code>tran_type</code>, <code>fiscal_year</code> conventions.</li>
+    <li>The project's status reports and design notes through 16 Sep 2026.</li>
+    <li>IRD's own register layouts in <code>doc/</code> (Sales and Purchase register Excel files).</li>
+    <li>General double-entry bookkeeping practice.</li>
+    <li>VAT thresholds and filing dates: secondary web sources for FY 2082/83, linked below. Not checked against IRD's own text.</li>
+  </ul>
+  <p class="small">VAT sources: <a href="https://lawalpine.com/blog/vat-in-nepal-rates-and-thresholds-2082-83">Law Alpine, VAT in Nepal rates and thresholds 2082/83</a> · <a href="https://trykintsugi.com/sales-tax-guides/apac/nepal">Kintsugi, Nepal VAT guide</a>. Official: <a href="https://ird.gov.np">ird.gov.np</a>.</p>
+
+  <h3>To confirm with an accountant or IRD</h3>
+  <div class="tbl"><table>
+    <tr><th>Topic</th><th>This guide says</th><th>Why check</th></tr>
+    <tr><td class="k">Registration threshold</td><td>50 lakh goods; 30 lakh services or mixed</td><td>Changes with the yearly Finance Act.</td></tr>
+    <tr><td class="k">Return due date</td><td>25th of the following Nepali month</td><td>Some sectors differ.</td></tr>
+    <tr><td class="k">Import VAT base</td><td>Assessable value + duty</td><td>Excise and other charges may be added for some goods.</td></tr>
+    <tr><td class="k">Invoice contents</td><td>Seller and buyer PAN, serial number, taxable value, VAT</td><td>Compare the printed Sales Bill against a current IRD-approved format.</td></tr>
+    <tr><td class="k">Year close</td><td>Described in general terms</td><td>SiddhiGL has no year-close process yet; decide how profit moves to equity.</td></tr>
+    <tr><td class="k">Nepali terms</td><td>Common usage</td><td>Wording varies by firm and by textbook.</td></tr>
+  </table></div>
+
+  <h3>Data to review in the Trading template</h3>
+  <div class="callout red"><b>Found while writing this guide (2 Oct 2026), in <code>TPL-TRADING</code></b>
+    <ul>
+      <li><b>Accumulated Depreciation (10607)</b> has normal balance Debit. It reduces assets, so its normal balance is Credit.</li>
+      <li><b>Other Purchase Cost (40103)</b> is an expense with normal balance Credit. Expenses are normally Debit.</li>
+      <li><b>Owners Drawing (50301)</b> has normal balance Credit. Drawings reduce equity, so Debit is usual.</li>
+      <li><b>Directors Loan (20502)</b> is not posting level, so no account can be created under it.</li>
+      <li><b>Group tags sit on headings.</b> <code>SALES</code> is on heading 301 and on 30502 Service Sales, but not on 30101 Product Sales. <code>PURCHASE</code> is on heading 401, not on 40101 Goods Purchase. The project rule is "tag the posting-level row only"; a tag on a heading once made trading setup fail.</li>
+      <li><b>Many types have no parent</b> (for example 10401 Staff Advance, 10412 Inventory, 40101 Goods Purchase). They may not sit under their heading in the tree or roll up in grouped reports.</li>
+      <li><b>30502 Service Sales and 30503 Training Income</b> have codes starting 305, but there is no 305 heading; 30502 hangs under 301.</li>
+    </ul>
+    Every new customer seeded from this template inherits these. MOS, which the template was copied from, has the same rows (checked). Separately, tenant <code>101</code>'s fiscal year 2083/84 starts on 28 Aug 2026 instead of 17 Jul 2026.
+  </div>
+  <p class="small">Keep this guide current: when a tax rule changes with a new Finance Act, update section 12 and this section in the same change.</p>
+</section>
+
+</main>
+</div>
+<button class="top" id="topBtn" title="Back to top">↑</button>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  try{var t=localStorage.getItem('sgl-theme'); if(t) root.setAttribute('data-theme',t);}catch(e){}
+  document.getElementById('themeBtn').onclick=function(){
+    var cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var nx=cur==='dark'?'light':'dark'; root.setAttribute('data-theme',nx);
+    try{localStorage.setItem('sgl-theme',nx);}catch(e){}
+  };
+  document.getElementById('topBtn').onclick=function(){scrollTo({top:0,behavior:'smooth'})};
+  var side=document.getElementById('side');
+  document.getElementById('menuBtn').onclick=function(){side.classList.toggle('open')};
+  document.querySelectorAll('nav a').forEach(function(a){a.addEventListener('click',function(){side.classList.remove('open')})});
+
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var targets=links.map(function(a){return document.querySelector(a.getAttribute('href'))}).filter(Boolean);
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id)})}
+  })},{rootMargin:'0px 0px -75% 0px'});
+  targets.forEach(function(t){io.observe(t)});
+
+  var q=document.getElementById('q');
+  var sections=[].slice.call(document.querySelectorAll('main section'));
+  var rows=[].slice.call(document.querySelectorAll('main table tr')).filter(function(r){return !r.querySelector('th') && !r.querySelector('td[rowspan]') && !r.closest('table').querySelector('td[rowspan]')});
+  q.addEventListener('input',function(){
+    var v=q.value.trim().toLowerCase();
+    rows.forEach(function(r){r.classList.toggle('hide',!!v && r.textContent.toLowerCase().indexOf(v)<0)});
+    sections.forEach(function(s){s.classList.toggle('hide',!!v && s.textContent.toLowerCase().indexOf(v)<0)});
+    document.querySelectorAll('main details').forEach(function(d){ if(v && d.textContent.toLowerCase().indexOf(v)>=0) d.open=true; });
+    links.forEach(function(a){
+      var t=document.querySelector(a.getAttribute('href'));
+      var host=t && (t.tagName==='SECTION'?t:t.closest('section'));
+      a.classList.toggle('hide',!!v && (!host || host.textContent.toLowerCase().indexOf(v)<0));
+    });
+    document.querySelectorAll('nav .grp').forEach(function(g){g.classList.toggle('hide',!!v)});
+    document.querySelector('.hero').classList.toggle('hide',!!v);
+  });
+})();
+</script>
+</body>
+</html>

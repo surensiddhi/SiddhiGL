@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>SiddhiGL Admin</title>
+<!--
+  SiddhiGL Admin console — for NDS support staff only, never for customers.
+
+  One file, no build step. It talks only to the siddhigl-admin Worker
+  (admin/worker/admin-worker.js), which checks the staff login and holds the
+  database key. Nothing secret is in this page.
+
+  To add a screen:
+    1. add a database function,
+    2. add one line to ROUTES in admin-worker.js,
+    3. add a nav button + a <section class="screen"> + a render function here.
+-->
+<style>
+  :root {
+    --amber: #D97706; --amber-dark: #B45309;
+    --bg: #F5F5F4; --surface: #FFFFFF; --border: #E7E5E4;
+    --text: #1C1917; --muted: #78716C;
+    --side: #1C1917; --side-text: #D6D3D1;
+    --ok: #15803D; --ok-bg: #F0FDF4; --bad: #B91C1C; --bad-bg: #FEF2F2; --warn-bg: #FEF3C7; --warn: #92400E;
+    --r: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+         background: var(--bg); color: var(--text); }
+  h1 { font-size: 1.25rem; margin: 0; font-weight: 700; }
+  h2 { font-size: 1rem; margin: 0 0 12px; font-weight: 700; }
+  [hidden] { display: none !important; }
+  .brand { font-size: 1.3rem; font-weight: 900; letter-spacing: -.02em; }
+  .brand span { color: var(--amber); }
+  .brand small { font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-left: 6px; opacity: .7; }
+
+  /* login */
+  #gate { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .gateCard { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 36px; width: 360px; max-width: 100%; }
+  .gateCard p { color: var(--muted); font-size: .85rem; margin: 4px 0 24px; }
+
+  /* shell */
+  #shell { display: flex; min-height: 100%; }
+  aside { width: 220px; flex: none; background: var(--side); color: var(--side-text); display: flex; flex-direction: column; }
+  aside .brand { color: #fff; padding: 18px 16px 4px; }
+  aside .sub { padding: 0 16px 16px; font-size: .75rem; color: #A8A29E; border-bottom: 1px solid #292524; }
+  nav { padding: 10px 8px; flex: 1; }
+  nav button { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit;
+               padding: 9px 12px; border-radius: 6px; cursor: pointer; margin-bottom: 2px; }
+  nav button:hover { background: #292524; color: #fff; }
+  nav button.active { background: var(--amber); color: #fff; font-weight: 600; }
+  .sideFoot { padding: 12px 16px; border-top: 1px solid #292524; font-size: .8rem; }
+  .sideFoot b { color: #fff; }
+  .sideFoot a { color: #A8A29E; cursor: pointer; display: inline-block; margin-top: 6px; text-decoration: underline; }
+  main { flex: 1; min-width: 0; padding: 22px 26px 40px; }
+  .pageHead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .pageHead p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 760px) {
+    #shell { flex-direction: column; }
+    aside { width: 100%; }
+    nav { display: flex; gap: 6px; padding: 8px; }
+    nav button { width: auto; margin: 0; }
+    main { padding: 16px; }
+  }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .field label, .lbl { display: block; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 4px; }
+  .field input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; background: var(--surface); color: var(--text); }
+  .field input:focus { outline: none; border-color: var(--amber); box-shadow: 0 0 0 2px rgba(217,119,6,.2); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+  .grid .wide { grid-column: 1 / -1; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .hint { font-size: .8rem; color: var(--muted); margin-top: 4px; min-height: 1.1em; }
+  .hint.ok { color: var(--ok); } .hint.bad { color: var(--bad); }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--border);
+         background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .btn.primary { background: var(--amber); border-color: var(--amber); color: #fff; }
+  .btn.primary:hover { background: var(--amber-dark); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.full { width: 100%; justify-content: center; }
+
+  .profiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 760px) { .profiles { grid-template-columns: 1fr; } }
+  .profile { display: block; border: 1px solid var(--border); border-radius: var(--r); padding: 10px 12px; cursor: pointer; }
+  .profile input { margin-right: 6px; }
+  .profile span { display: block; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+  .profile.selected { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(217,119,6,.2); }
+
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: .85rem; color: var(--muted); margin-top: 14px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+  .row .field { min-width: 220px; }
+  .msg { font-size: .85rem; padding: 8px 10px; border-radius: 6px; margin-top: 12px; }
+  .msg.error { color: var(--bad); background: var(--bad-bg); }
+  .msg.success { color: var(--ok); background: var(--ok-bg); }
+  .handoff { white-space: pre-wrap; font: .85rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+             border: 1px solid var(--border); border-radius: var(--r); padding: 12px 14px; background: #FFFBF5; margin-bottom: 12px; user-select: all; }
+
+  .tableWrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+       padding: 8px 10px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .num { text-align: right; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.wait { background: var(--warn-bg); color: var(--warn); }
+  .link { color: var(--amber-dark); cursor: pointer; white-space: nowrap; text-decoration: underline; }
+  .next { margin: 0; padding-left: 20px; }
+  .next li { margin-bottom: 4px; }
+</style>
+</head>
+<body>
+
+<!-- ═════════ LOGIN ═════════ -->
+<div id="gate">
+  <form class="gateCard" id="loginForm" autocomplete="on">
+    <div class="brand">Siddhi<span>GL</span><small>Admin</small></div>
+    <p>For NDS support staff. Sign in with your own NDS username and password.</p>
+    <div class="field" style="margin-bottom:14px">
+      <label for="gUser">Username</label>
+      <input id="gUser" autocomplete="username" required>
+    </div>
+    <div class="field" style="margin-bottom:18px">
+      <label for="gPass">Password</label>
+      <input id="gPass" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn primary full" id="gBtn" type="submit">Sign in</button>
+    <div class="msg error" id="gErr" hidden></div>
+  </form>
+</div>
+
+<!-- ═════════ CONSOLE ═════════ -->
+<div id="shell" hidden>
+  <aside>
+    <div class="brand">Siddhi<span>GL</span><small>Admin</small></div>
+    <div class="sub">Support console</div>
+    <nav>
+      <button data-screen="customers" class="active">Customers</button>
+      <button data-screen="create">New customer</button>
+      <button data-screen="staff" id="navStaff" hidden>Staff</button>
+    </nav>
+    <div class="sideFoot">
+      Signed in as <b id="whoName">—</b><br>
+      <a id="signOut">Sign out</a>
+    </div>
+  </aside>
+
+  <main>
+    <!-- ── Customers ── -->
+    <section class="screen" id="scr-customers">
+      <div class="pageHead">
+        <div><h1>Customers</h1><p>Every SiddhiGL customer and how far their setup has got.</p></div>
+        <div class="row">
+          <button class="btn" id="listRefresh" type="button">Refresh</button>
+          <button class="btn primary" id="goCreate" type="button">New customer</button>
+        </div>
+      </div>
+
+      <div class="card" id="resultCard" hidden>
+        <h2 id="resultTitle">Send this to the customer</h2>
+        <div class="msg success" id="resultNote" style="margin:0 0 12px"></div>
+        <div class="handoff" id="handoff"></div>
+        <div class="row">
+          <button class="btn primary" id="copyBtn" type="button">Copy message</button>
+          <span class="hint" id="copyNote"></span>
+        </div>
+        <div class="hint" style="margin-top:10px">The temporary password is shown only now. If it is lost before the customer signs in, use "New password" in the list below.</div>
+        <div id="nextSteps" style="margin-top:14px">
+          <div class="lbl">What happens next</div>
+          <ol class="next">
+            <li>Send the message above to the customer's admin.</li>
+            <li>They sign in and set their own password.</li>
+            <li>They open Administration → Setup Wizard and review the accounts.</li>
+            <li>Check back here: "Admin signed in" and "Setup Wizard" show their progress.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card" id="resetCard" hidden>
+        <h2 id="resetTitle"></h2>
+        <div class="row">
+          <div class="field">
+            <label for="resetPw">Your own password, to confirm</label>
+            <input id="resetPw" type="password" autocomplete="current-password">
+          </div>
+          <button class="btn primary" id="resetGo" type="button">Make new password</button>
+          <button class="btn" id="resetCancel" type="button">Cancel</button>
+        </div>
+        <div class="msg error" id="resetMsg" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="tableWrap">
+          <table>
+            <thead><tr>
+              <th>Code</th><th>Company</th><th>Profile</th><th>Created</th>
+              <th>Admin signed in</th><th>Setup Wizard</th><th class="num">Accounts</th><th class="num">Users</th><th></th>
+            </tr></thead>
+            <tbody id="listBody"><tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Staff (super admins only) ── -->
+    <section class="screen" id="scr-staff" hidden>
+      <div class="pageHead">
+        <div><h1>Staff</h1><p>Which NDS logins may sign in to this console and create customers.</p></div>
+        <button class="btn" id="staffRefresh" type="button">Refresh</button>
+      </div>
+
+      <div class="card">
+        <span class="lbl">To add a new support person</span>
+        <ol class="next">
+          <li>In SiddhiGL, sign in with Tenant ID NDS and open Administration → Users &amp; Roles. Add their login. Role "viewer" is enough.</li>
+          <li>They sign in to SiddhiGL once and set their own password.</li>
+          <li>Come back here and click "Allow" on their row.</li>
+        </ol>
+      </div>
+
+      <div class="card" id="staffCard" hidden>
+        <h2 id="staffTitle"></h2>
+        <div class="row">
+          <div class="field">
+            <label for="staffPw">Your own password, to confirm</label>
+            <input id="staffPw" type="password" autocomplete="current-password">
+          </div>
+          <button class="btn primary" id="staffGo" type="button">Confirm</button>
+          <button class="btn" id="staffCancel" type="button">Cancel</button>
+        </div>
+        <div class="msg error" id="staffMsg" hidden></div>
+      </div>
+
+      <div class="card">
+        <div class="tableWrap">
+          <table>
+            <thead><tr>
+              <th>Username</th><th>Full name</th><th>Login</th><th>Last signed in</th><th>Console access</th><th></th>
+            </tr></thead>
+            <tbody id="staffBody"><tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── New customer ── -->
+    <section class="screen" id="scr-create" hidden>
+      <div class="pageHead">
+        <div><h1>New customer</h1><p>Fill in the details, check the summary, then create. It takes about two minutes.</p></div>
+      </div>
+
+      <div class="card">
+        <h2>1. Customer details</h2>
+        <div class="grid">
+          <div class="field wide">
+            <label for="cName">Company name</label>
+            <input id="cName" maxlength="120" autocomplete="off" placeholder="e.g. ABC Traders Pvt. Ltd.">
+          </div>
+          <div class="field">
+            <label for="cCode">Customer code (Tenant ID)</label>
+            <input id="cCode" maxlength="10" autocomplete="off" style="text-transform:uppercase">
+            <div class="hint" id="cCodeHint">3 to 10 letters or digits. Permanent: it cannot be changed later.</div>
+          </div>
+          <div class="field">
+            <label for="cPan">PAN / VAT number (optional)</label>
+            <input id="cPan" maxlength="20" autocomplete="off">
+          </div>
+          <div class="wide">
+            <span class="lbl">Business profile</span>
+            <div class="profiles">
+              <label class="profile"><input type="radio" name="cProfile" value="service"><strong>Service</strong>
+                <span>Sells services or time. Does not buy goods to resell.</span></label>
+              <label class="profile"><input type="radio" name="cProfile" value="trading_stock"><strong>Trading, tracks stock</strong>
+                <span>Buys and sells goods, and wants item quantities tracked.</span></label>
+              <label class="profile"><input type="radio" name="cProfile" value="trading_nostock"><strong>Trading, no stock</strong>
+                <span>Buys and sells goods, but does not track quantities.</span></label>
+            </div>
+            <div class="hint">This decides the starting chart of accounts. Changing it later means adding accounts by hand.</div>
+          </div>
+          <div class="field">
+            <label for="cAdmin">Admin's full name</label>
+            <input id="cAdmin" maxlength="100" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="cEmail">Admin's email</label>
+            <input id="cEmail" type="email" maxlength="150" autocomplete="off">
+          </div>
+        </div>
+        <div class="facts">
+          <span>Fiscal year: <b id="cFy">—</b></span>
+          <span>Admin username: <b>admin</b></span>
+          <span>Temporary password: <b>made by the system</b></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2. Check and create</h2>
+        <div id="cSummary" style="margin-bottom:14px;color:var(--muted)"></div>
+        <div class="row">
+          <div class="field">
+            <label for="cMyPw">Your own password, to confirm</label>
+            <input id="cMyPw" type="password" autocomplete="current-password">
+          </div>
+          <button class="btn primary" id="cCreate" type="button" disabled>Create customer</button>
+          <button class="btn" id="cClear" type="button">Clear form</button>
+        </div>
+        <div class="msg error" id="cMsg" hidden></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════════
+   Settings. Set window.__ADMIN_WORKER_URL__ before this script to override.
+   ════════════════════════════════════════════════════════════════════════════ */
+var ADMIN_WORKER_URL = (window.__ADMIN_WORKER_URL__ ||
+  'https://siddhigl-admin.surensiddhi-nep.workers.dev').replace(/\/+$/, '');
+var SESSION_KEY = 'siddhigl_admin_session';
+
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fmtDate(iso) {
+  if (!iso) return '—';
+  var d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
+  return isNaN(d.getTime()) ? String(iso)
+    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+function show(el, on) { el.hidden = !on; }
+
+/* ── session (kept for this browser tab only) ─────────────────────────────── */
+var sess = null;
+try { sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { sess = null; }
+function saveSession(s) {
+  sess = s;
+  try {
+    if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    else sessionStorage.removeItem(SESSION_KEY);
+  } catch (e) { /* storage blocked: the session lasts until the page is closed */ }
+}
+
+/* ── one way to talk to the Worker ────────────────────────────────────────── */
+async function call(path, body) {
+  var headers = { 'Content-Type': 'application/json' };
+  if (sess && sess.token) headers.Authorization = 'Bearer ' + sess.token;
+  var resp;
+  try {
+    resp = await fetch(ADMIN_WORKER_URL + path, { method: 'POST', headers: headers, body: JSON.stringify(body || {}) });
+  } catch (e) {
+    throw new Error('Cannot reach the server. Check your internet connection and try again.');
+  }
+  var data = null;
+  try { data = await resp.json(); } catch (e) { data = null; }
+  if (resp.status === 401 && path !== '/login') {
+    saveSession(null);
+    showGate('Your session ended. Please sign in again.');
+    throw new Error('Session expired. Please sign in again.');
+  }
+  if (!resp.ok) throw new Error((data && data.error) || ('Request failed (' + resp.status + ')'));
+  return path === '/login' ? data : data.data;
+}
+
+/* ── login ────────────────────────────────────────────────────────────────── */
+function showGate(msg) {
+  show($('shell'), false); show($('gate'), true);
+  $('gErr').textContent = msg || ''; show($('gErr'), !!msg);
+  $('gPass').value = '';
+}
+function showShell() {
+  show($('gate'), false); show($('shell'), true);
+  $('whoName').textContent = sess.full_name || sess.username;
+  show($('navStaff'), !!sess.is_super_admin);
+  go('customers');
+}
+$('loginForm').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var btn = $('gBtn');
+  btn.disabled = true; btn.textContent = 'Signing in…'; show($('gErr'), false);
+  try {
+    saveSession(null);
+    var r = await call('/login', { username: $('gUser').value.trim(), password: $('gPass').value });
+    saveSession(r);
+    showShell();
+  } catch (e) {
+    $('gErr').textContent = e.message; show($('gErr'), true);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sign in';
+  }
+});
+$('signOut').addEventListener('click', function () { saveSession(null); showGate(''); });
+
+/* ── navigation ───────────────────────────────────────────────────────────── */
+function go(name) {
+  document.querySelectorAll('.screen').forEach(function (s) { show(s, s.id === 'scr-' + name); });
+  document.querySelectorAll('nav button').forEach(function (b) { b.classList.toggle('active', b.dataset.screen === name); });
+  if (name === 'customers') loadList();
+  if (name === 'create') renderSummary();
+  if (name === 'staff') { show($('staffCard'), false); loadStaff(); }
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(function (b) {
+  b.addEventListener('click', function () { go(b.dataset.screen); });
+});
+$('goCreate').addEventListener('click', function () { go('create'); });
+
+/* ════════════════════════════ CUSTOMERS ═══════════════════════════════════ */
+var customers = [];
+var resetTarget = null;
+var lastHandoff = '';
+
+function profileLabel(r) {
+  if (r.business_type === 'service') return 'Service';
+  if (r.business_type === 'trading') return r.track_stock ? 'Trading, stock' : 'Trading, no stock';
+  return '—';
+}
+function renderList() {
+  var body = $('listBody');
+  if (!customers.length) {
+    body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:20px">No customers yet.</td></tr>';
+    return;
+  }
+  body.innerHTML = customers.map(function (r) {
+    return '<tr>' +
+      '<td><strong>' + esc(r.tenant_id) + '</strong></td>' +
+      '<td>' + esc(r.tenant_name) + '</td>' +
+      '<td>' + profileLabel(r) + '</td>' +
+      '<td>' + fmtDate(r.created_at) + '</td>' +
+      '<td>' + (r.admin_last_login ? fmtDate(r.admin_last_login) : '<span class="badge wait">not yet</span>') + '</td>' +
+      '<td>' + (r.wizard_done ? '<span class="badge ok">finished</span>' : '<span class="badge wait">not finished</span>') + '</td>' +
+      '<td class="num">' + esc(r.account_count) + '</td>' +
+      '<td class="num">' + esc(r.user_count) + '</td>' +
+      '<td>' + (r.admin_last_login ? '' : '<a class="link" data-reset="' + esc(r.tenant_id) + '">New password</a>') + '</td>' +
+    '</tr>';
+  }).join('');
+  body.querySelectorAll('[data-reset]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      resetTarget = customers.filter(function (c) { return c.tenant_id === a.dataset.reset; })[0] || null;
+      if (!resetTarget) return;
+      $('resetTitle').textContent = 'New temporary password for ' + resetTarget.tenant_id + ' — ' + resetTarget.tenant_name;
+      $('resetPw').value = ''; show($('resetMsg'), false); show($('resetCard'), true);
+      $('resetPw').focus();
+    });
+  });
+}
+async function loadList() {
+  try {
+    customers = (await call('/customers')) || [];
+    renderList();
+  } catch (e) {
+    if (!sess) return;
+    $('listBody').innerHTML = '<tr><td colspan="9" style="color:var(--bad);padding:10px">' + esc(e.message) + '</td></tr>';
+  }
+}
+$('listRefresh').addEventListener('click', loadList);
+$('resetCancel').addEventListener('click', function () { show($('resetCard'), false); resetTarget = null; });
+$('resetGo').addEventListener('click', async function () {
+  if (!resetTarget || !$('resetPw').value) return;
+  var target = resetTarget;
+  show($('resetMsg'), false);
+  try {
+    var r = await call('/resetFirstPassword', { tenant_id: target.tenant_id, my_password: $('resetPw').value });
+    show($('resetCard'), false); resetTarget = null;
+    showHandoff('New login details for ' + r.tenant_id,
+      'New temporary password made for ' + r.tenant_id + '. The old one no longer works.',
+      handoffText(r, null, target.tenant_name, null), false);
+  } catch (e) {
+    $('resetMsg').textContent = e.message; show($('resetMsg'), true);
+  }
+});
+
+function handoffText(r, adminName, company, fyLine) {
+  var lines = [
+    'Dear ' + (adminName || 'Sir/Madam') + ',',
+    '',
+    company ? 'Your SiddhiGL account for ' + company + ' is ready.' : 'Here are your SiddhiGL login details.',
+    '',
+    'Login address: ' + ((sess && sess.app_url) || '(ask support for the login address)'),
+    'Tenant ID: ' + r.tenant_id,
+    'Username: ' + r.username,
+    'Temporary password: ' + r.temp_password,
+    '',
+    'You will be asked to set your own password the first time you sign in.'
+  ];
+  if (fyLine) lines.push(fyLine);
+  return lines.join('\n');
+}
+function showHandoff(title, note, text, withNextSteps) {
+  lastHandoff = text;
+  $('resultTitle').textContent = title;
+  $('resultNote').textContent = note;
+  $('handoff').textContent = text;
+  $('copyNote').textContent = ''; $('copyNote').className = 'hint';
+  show($('nextSteps'), withNextSteps);
+  show($('resultCard'), true);
+  $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('copyBtn').addEventListener('click', async function () {
+  var note = $('copyNote');
+  try {
+    await navigator.clipboard.writeText(lastHandoff);
+    note.textContent = 'Copied. Paste it into your email or message.'; note.className = 'hint ok';
+  } catch (e) {
+    note.textContent = 'Could not copy automatically. Select the text above and copy it.'; note.className = 'hint bad';
+  }
+});
+
+/* ════════════════════════════ NEW CUSTOMER ════════════════════════════════ */
+var SKIP_WORDS = ['PVT', 'LTD', 'PRIVATE', 'LIMITED', 'CO', 'COMPANY', 'AND', 'THE', 'INC', 'LLC'];
+var CODE_HINT = '3 to 10 letters or digits. Permanent: it cannot be changed later.';
+var codeTouched = false, plan = null, planSeq = 0, planTimer = null, busy = false;
+
+/* "ABC Traders Pvt. Ltd." -> "ABC";  "Kathmandu Fresh Mart" -> "KFM" */
+function suggestCode(name) {
+  var words = name.toUpperCase().replace(/[^A-Z0-9 ]+/g, ' ').split(/\s+/)
+    .filter(function (w) { return w && SKIP_WORDS.indexOf(w) < 0; });
+  var first = words[0];
+  if (!first) return '';
+  if (words.length === 1 || (first.length >= 3 && first.length <= 6)) return first.slice(0, 10);
+  var code = words.map(function (w) { return w.charAt(0); }).join('');
+  if (code.length < 3) code = (first + code).slice(0, 3);
+  return code.slice(0, 10);
+}
+function profile() {
+  var r = document.querySelector('input[name="cProfile"]:checked');
+  return r ? r.value : '';
+}
+function emailOk() { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('cEmail').value.trim()); }
+
+function renderSummary() {
+  var missing = [];
+  if ($('cName').value.trim().length < 3)  missing.push('company name');
+  if (!plan || !plan.code_ok)              missing.push('a free customer code');
+  if (!profile())                          missing.push('business profile');
+  if ($('cAdmin').value.trim().length < 3) missing.push("admin's full name");
+  if (!emailOk())                          missing.push("admin's email");
+
+  $('cFy').textContent = (plan && plan.fy_start)
+    ? plan.fy_code + ' (' + fmtDate(plan.fy_start) + ' to ' + fmtDate(plan.fy_end) + ')' : '—';
+
+  var s = $('cSummary');
+  if (missing.length) {
+    s.style.color = 'var(--muted)';
+    s.textContent = 'Still needed: ' + missing.join(', ') + '.';
+  } else {
+    s.style.color = '';
+    s.innerHTML = 'This will create customer <strong>' + esc(plan.code) + '</strong> — ' + esc($('cName').value.trim()) +
+      ', ' + esc(plan.profile_label || '') + ', fiscal year ' + esc(plan.fy_code) + ', <strong>' + esc(plan.posting_types) +
+      '</strong> ledger accounts, VAT accounts linked, a sample item and parties for practice, and one admin login for ' +
+      esc($('cAdmin').value.trim()) + '.';
+  }
+  $('cCreate').disabled = busy || missing.length > 0 || !$('cMyPw').value;
+}
+
+function schedulePlan() {
+  clearTimeout(planTimer);
+  plan = null; planSeq++;
+  renderSummary();
+  var code = $('cCode').value.trim(), hint = $('cCodeHint');
+  if (!code && !profile()) { hint.textContent = CODE_HINT; hint.className = 'hint'; return; }
+  var seq = planSeq;
+  planTimer = setTimeout(async function () {
+    try {
+      var p = await call('/precheck', { code: code, profile: profile() });
+      if (seq !== planSeq) return;               // an older answer; ignore it
+      plan = p;
+      if (code) {
+        hint.textContent = p.code_ok ? p.code + ' is available' : p.code_message;
+        hint.className = 'hint ' + (p.code_ok ? 'ok' : 'bad');
+      }
+    } catch (e) {
+      if (seq !== planSeq) return;
+      hint.textContent = e.message; hint.className = 'hint bad';
+    }
+    renderSummary();
+  }, 350);
+}
+
+$('cName').addEventListener('input', function () {
+  if (!codeTouched) $('cCode').value = suggestCode($('cName').value);
+  schedulePlan();
+});
+$('cCode').addEventListener('input', function () {
+  $('cCode').value = $('cCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  codeTouched = $('cCode').value !== '';
+  schedulePlan();
+});
+document.querySelectorAll('input[name="cProfile"]').forEach(function (r) {
+  r.addEventListener('change', function () {
+    document.querySelectorAll('.profile').forEach(function (l) {
+      l.classList.toggle('selected', l.querySelector('input').checked);
+    });
+    schedulePlan();
+  });
+});
+['cAdmin', 'cEmail', 'cMyPw'].forEach(function (id) { $(id).addEventListener('input', renderSummary); });
+
+function clearForm() {
+  ['cName', 'cCode', 'cPan', 'cAdmin', 'cEmail', 'cMyPw'].forEach(function (id) { $(id).value = ''; });
+  document.querySelectorAll('input[name="cProfile"]').forEach(function (r) { r.checked = false; });
+  document.querySelectorAll('.profile').forEach(function (l) { l.classList.remove('selected'); });
+  codeTouched = false; plan = null; planSeq++;
+  clearTimeout(planTimer);
+  $('cCodeHint').textContent = CODE_HINT; $('cCodeHint').className = 'hint';
+  show($('cMsg'), false);
+  renderSummary();
+}
+$('cClear').addEventListener('click', clearForm);
+
+$('cCreate').addEventListener('click', async function () {
+  if (busy || !plan || !profile()) return;
+  busy = true; show($('cMsg'), false);
+  $('cCreate').textContent = 'Creating…';
+  renderSummary();
+  try {
+    var r = await call('/create', {
+      company_name: $('cName').value.trim(), code: plan.code, profile: profile(),
+      admin_name: $('cAdmin').value.trim(), admin_email: $('cEmail').value.trim(),
+      pan_no: $('cPan').value.trim(), my_password: $('cMyPw').value
+    });
+    var fyLine = 'Fiscal year: ' + r.fy_code + ' (' + fmtDate(r.fy_start) + ' to ' + fmtDate(r.fy_end) + ')';
+    clearForm();
+    go('customers');
+    showHandoff('Send this to the customer',
+      'Customer ' + r.tenant_id + ' created with ' + r.accounts + ' ledger accounts. ' +
+        (r.vat_linked ? 'VAT accounts linked.' : 'VAT accounts NOT linked: tell the developer.'),
+      handoffText(r, r.admin_name, r.company_name, fyLine), true);
+  } catch (e) {
+    if (sess) {
+      $('cMsg').textContent = 'Not created: ' + e.message; show($('cMsg'), true);
+      if (e.message.toLowerCase().indexOf('customer code') >= 0) schedulePlan();
+    }
+  } finally {
+    busy = false;
+    $('cCreate').textContent = 'Create customer';
+    renderSummary();
+  }
+});
+
+/* ════════════════════════════════ STAFF ═══════════════════════════════════
+   Shown only to super admins; the database refuses everyone else.          */
+var staff = [], staffTarget = null;
+
+function renderStaff() {
+  var body = $('staffBody');
+  if (!staff.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">No logins.</td></tr>';
+    return;
+  }
+  body.innerHTML = staff.map(function (u) {
+    var login = !u.active ? '<span class="badge wait">deactivated</span>'
+      : u.must_change_password ? '<span class="badge wait">password not set yet</span>'
+      : '<span class="badge ok">ready</span>';
+    var access = u.is_super_admin ? '<span class="badge ok">super admin</span>'
+      : u.can_onboard ? '<span class="badge ok">allowed</span>' : '<span class="badge wait">no access</span>';
+    var action = u.is_super_admin ? ''
+      : '<a class="link" data-user="' + esc(u.username) + '" data-on="' + (u.can_onboard ? '0' : '1') + '">' +
+        (u.can_onboard ? 'Remove access' : 'Allow') + '</a>';
+    return '<tr><td><strong>' + esc(u.username) + '</strong></td><td>' + esc(u.full_name) + '</td><td>' + login + '</td>' +
+      '<td>' + fmtDate(u.last_login) + '</td><td>' + access + '</td><td>' + action + '</td></tr>';
+  }).join('');
+  body.querySelectorAll('[data-user]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      staffTarget = { username: a.dataset.user, on: a.dataset.on === '1' };
+      $('staffTitle').textContent = (staffTarget.on ? 'Allow ' : 'Remove console access for ') + staffTarget.username +
+        (staffTarget.on ? ' to create customers' : '');
+      $('staffPw').value = ''; show($('staffMsg'), false); show($('staffCard'), true);
+      $('staffPw').focus();
+    });
+  });
+}
+async function loadStaff() {
+  try {
+    staff = (await call('/staff')) || [];
+    renderStaff();
+  } catch (e) {
+    if (!sess) return;
+    $('staffBody').innerHTML = '<tr><td colspan="6" style="color:var(--bad);padding:10px">' + esc(e.message) + '</td></tr>';
+  }
+}
+$('staffRefresh').addEventListener('click', loadStaff);
+$('staffCancel').addEventListener('click', function () { show($('staffCard'), false); staffTarget = null; });
+$('staffGo').addEventListener('click', async function () {
+  if (!staffTarget || !$('staffPw').value) return;
+  show($('staffMsg'), false);
+  try {
+    await call('/staffSet', { username: staffTarget.username, can_onboard: staffTarget.on, my_password: $('staffPw').value });
+    show($('staffCard'), false); staffTarget = null;
+    loadStaff();
+  } catch (e) {
+    if (sess) { $('staffMsg').textContent = e.message; show($('staffMsg'), true); }
+  }
+});
+
+/* ── start ────────────────────────────────────────────────────────────────── */
+if (sess && sess.token) showShell(); else showGate('');
+</script>
+</body>
+</html>

@@ -9,7 +9,11 @@
  * Quantity only for Opening / In / Out / Balance; Avg Rate and Balance Value as before.
  * Hash/'NONE' items don't carry a quantity ledger and are excluded.
  *
- * RPC: item_stock_balance_range(p_tenant, p_caller, p_from, p_to, p_term)
+ * 10 Dec 2026: Location filter. "All locations" = whole company (transfers
+ * between locations left out); one location = its stock incl. transfers.
+ * Avg Rate is always the company-wide average cost.
+ *
+ * RPC: item_stock_balance_loc(p_tenant, p_caller, p_from, p_to, p_term, p_location)
  */
 
 import { rpc } from '../../lib/rpc';
@@ -17,6 +21,7 @@ import { ctx } from '../../lib/session';
 import { isoToBs, bsToIso } from '../../lib/bs-calendar';
 import { todayIso, fmt, escHtml, q } from '../../lib/ui-helpers';
 import { exportAoaToXlsx } from '../../lib/excel-export';
+import { locationList } from '../../services/location';
 
 interface StockRow {
   item_code:     string;
@@ -72,6 +77,8 @@ export async function init(el: HTMLElement): Promise<void> {
         <input id="sb-from-ad" type="date" style="${IN}" />
         <label style="${LBL}">To (Eng)</label>
         <input id="sb-to-ad" type="date" style="${IN}" />
+        <label style="${LBL}">Location</label>
+        <select id="sb-loc" style="${IN}"><option value="">All locations</option></select>
       </div>
 
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -98,6 +105,13 @@ export async function init(el: HTMLElement): Promise<void> {
   const searchIn = q<HTMLInputElement>(el, '#sb-search');
   const rangeLbl = q<HTMLElement>(el, '#sb-range');
   const bodyEl   = q<HTMLElement>(el, '#sb-body');
+  const locSel   = q<HTMLSelectElement>(el, '#sb-loc');
+  const locName  = (): string => locSel.value ? (locSel.selectedOptions[0]?.textContent ?? locSel.value) : 'All locations';
+  try {
+    const list = await locationList(true);
+    locSel.innerHTML = '<option value="">All locations</option>' + (list ?? []).map(l =>
+      `<option value="${escHtml(l.code)}">${escHtml(l.name)} (${escHtml(l.code)})</option>`).join('');
+  } catch { /* filter stays at All locations */ }
 
   let rows: StockRow[] = [];
   let fetched = false;
@@ -133,11 +147,11 @@ export async function init(el: HTMLElement): Promise<void> {
 
     bodyEl.innerHTML = '<div class="loading-msg">Loading…</div>';
     try {
-      rows = await rpc<StockRow[]>('item_stock_balance_range', {
-        ...ctx(), p_from: fromAD.value, p_to: toAD.value, p_term: null,
+      rows = await rpc<StockRow[]>('item_stock_balance_loc', {
+        ...ctx(), p_from: fromAD.value, p_to: toAD.value, p_term: null, p_location: locSel.value || null,
       }) ?? [];
       fetched = true;
-      rangeLbl.textContent = `${fromBS.value} to ${toBS.value}`;
+      rangeLbl.textContent = `${locName()} · ${fromBS.value} to ${toBS.value}`;
       render();
     } catch (err) {
       bodyEl.innerHTML = `<div class="error-msg">${err instanceof Error ? err.message : 'Failed to load'}</div>`;
@@ -197,7 +211,7 @@ export async function init(el: HTMLElement): Promise<void> {
     const t = totals(list);
     const aoa: (string | number | null)[][] = [
       ['Stock Balance'],
-      [`${fromBS.value} to ${toBS.value}  (${fromAD.value} to ${toAD.value})`],
+      [`${locName()} · ${fromBS.value} to ${toBS.value}  (${fromAD.value} to ${toAD.value})`],
       [],
       ['Item Code', 'Item', 'Unit', 'Opening', 'In', 'Out', 'Balance', 'Avg Rate', 'Balance Value'],
       ...list.map(r => [
@@ -237,7 +251,7 @@ export async function init(el: HTMLElement): Promise<void> {
         .num { text-align:right;font-family:monospace }
       </style></head><body>
       <h2>Stock Balance</h2>
-      <p>${escHtml(fromBS.value)} to ${escHtml(toBS.value)} (${escHtml(fromAD.value)} to ${escHtml(toAD.value)})</p>
+      <p>${escHtml(locName())} · ${escHtml(fromBS.value)} to ${escHtml(toBS.value)} (${escHtml(fromAD.value)} to ${escHtml(toAD.value)})</p>
       <table>
         <thead><tr>
           <th>Item</th><th>Unit</th>

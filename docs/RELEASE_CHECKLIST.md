@@ -52,8 +52,8 @@ Test bills are entered in TEST only. Never in SUPER or any other live tenant.
 - [ ] Try the undo file on TEST once, then re-apply the change, so you know the undo works
 
 ### Step 4: Back up LIVE
-- [ ] Run `siddhigl_backup_pgdump.bat`
-- [ ] Check the backup file exists and is not 0 KB
+- [ ] Run `tools\siddhigl_backup.bat` (asks for the database password; saves to `D:\SiddhiGL\Backups`)
+- [ ] Check `full_<date>.dump` exists and is not 0 KB (this one has the DATA; `schema_<date>.sql` is structure only)
 - [ ] Note the current live Cloudflare deployment (date/time), in case UI rollback is needed
 
 ### Step 5: Release to LIVE
@@ -71,7 +71,7 @@ Test bills are entered in TEST only. Never in SUPER or any other live tenant.
 |---|---|
 | UI broken | Cloudflare Pages -> Deployments -> previous deployment -> "Rollback". About 1 minute, no rebuild. |
 | Database function wrong, data fine | Run the matching `_undo.sql` file on LIVE |
-| Data damaged | Restore from the backup taken in Step 4 (ask Claude for help before restoring) |
+| Data damaged | Restore from `full_<date>.dump` taken in Step 4 with `pg_restore` (ask Claude for help before restoring) |
 | Not sure what broke | Roll back the UI first (safe and quick), then investigate on TEST |
 
 Since database changes only add things, the old UI still works with the new database. That is why a UI rollback alone is usually enough.

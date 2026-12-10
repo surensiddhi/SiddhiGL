@@ -41,6 +41,7 @@ const RULES = {
   change_password: 'pwd',
   post_many: 'post',
   adj_save: 'payload', bill_save: 'payload', save_voucher: 'payload',
+  stock_transfer_save: 'payload', stock_count_save: 'payload',   // 2026-12-10 locations
   bill_request_submit: 'payload',
   generate_number: 'raw',
 };
@@ -61,6 +62,10 @@ const RULES = {
   'import_shipment_vat_register', 'item_expiry_report', 'item_group_list', 'item_group_save',
   'item_group_set_active', 'item_list', 'item_price_grid', 'item_price_save', 'item_save',
   'item_set_active', 'item_stock_balance', 'item_stock_balance_range', 'item_trans_list',
+  'item_stock_balance_loc', 'item_trans_list_loc',
+  'location_list', 'location_save', 'location_stock', 'location_type_list', 'location_type_save',
+  'stock_count_lines_get', 'stock_count_list', 'stock_count_void',
+  'stock_transfer_lines_get', 'stock_transfer_list', 'stock_transfer_void',
   'list_account_types', 'list_accounts', 'list_parties',
   'lk_account_purposes', 'lk_account_types', 'lk_accounts', 'lk_control_accounts',
   'lk_cost_centres', 'lk_departments', 'lk_items', 'lk_parties', 'lk_parties_by_account',

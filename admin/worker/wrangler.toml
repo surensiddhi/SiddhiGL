@@ -1,0 +1,8 @@
+name = "siddhigl-admin"
+main = "admin-worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+STAFF_TENANT = "NDS"
+ALLOW_ORIGIN = "https://siddhigl-admin.pages.dev"
+APP_URL      = "https://siddhigl-web.pages.dev"

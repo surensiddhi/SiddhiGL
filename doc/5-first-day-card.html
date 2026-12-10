@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your first day — SiddhiGL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F3EA; --card:#FFFFFF; --ink:#26201A; --ink-soft:#6B6154; --line:#E5DCCB;
+  --sindoor:#B45309; --sindoor-soft:#FBEBD3; --brass:#0B6A9E; --brass-soft:#E1EEF6;
+  --ok:#2E7D51; --ok-soft:#E3F1E8; --warn:#A0600A; --warn-soft:#FBEFD9; --bad:#B23A3A; --bad-soft:#F8E1E1;
+  --code-bg:#F1EADC;
+  --font:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#16130F; --card:#211C16; --ink:#EFE6D8; --ink-soft:#B3A590; --line:#3A3027;
+    --sindoor:#F0A33C; --sindoor-soft:#3A2A12; --brass:#7CC0EA; --brass-soft:#17303F;
+    --ok:#6CC38F; --ok-soft:#1C3326; --warn:#E3A84E; --warn-soft:#3A2C14; --bad:#EB7C7C; --bad-soft:#3B1E1E;
+    --code-bg:#2B241C;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--sindoor)}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px;word-break:break-word}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+.bar a{text-decoration:none;font-weight:600}
+.bar button{font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:26px 20px 70px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:26px}
+.hero .no{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.hero h1{margin:2px 0 4px;font-size:27px;color:var(--sindoor);line-height:1.25}
+.hero p{margin:6px 0;color:var(--ink-soft)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--brass-soft);color:var(--brass);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.grey{background:var(--code-bg);color:var(--ink-soft)}
+h2{font-size:21px;margin:34px 0 8px;padding-top:6px;border-top:3px solid var(--sindoor);display:inline-block}
+h3{font-size:16px;margin:22px 0 6px}
+.lead{color:var(--ink-soft);margin:2px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+.callout{border-left:4px solid var(--brass);background:var(--brass-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.red{border-color:var(--bad);background:var(--bad-soft)}
+.callout.green{border-color:var(--ok);background:var(--ok-soft)}
+.callout.amber{border-color:var(--warn);background:var(--warn-soft)}
+.callout b:first-child{display:block;margin-bottom:2px}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--code-bg);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.k{font-weight:600}
+ol,ul{padding-left:22px} li{margin:3px 0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+.steps>li{counter-increment:s;position:relative;padding:2px 0 16px 44px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--sindoor);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps>li>b:first-child{display:block;font-size:16px}
+.see{display:block;margin-top:4px;padding:5px 10px;border-radius:6px;background:var(--ok-soft);color:var(--ok);font-size:14px}
+.see::before{content:"You should see: ";font-weight:700}
+figure{margin:10px 0 4px}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}
+figcaption{font-size:12.5px;color:var(--ink-soft);margin-top:4px}
+.small{font-size:13px;color:var(--ink-soft)}
+/* forms */
+.form .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-bottom:10px}
+.form .row.one{grid-template-columns:1fr}
+.form .row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form label.f{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft)}
+.form input[type=text],.form textarea{width:100%;border:none;border-bottom:1.5px solid var(--ink-soft);background:transparent;color:var(--ink);font:inherit;padding:5px 2px;border-radius:0}
+.form input[type=text]:focus,.form textarea:focus{outline:none;border-bottom-color:var(--sindoor)}
+.form textarea{resize:vertical;min-height:54px;border:1.5px solid var(--line);border-radius:6px;padding:6px 8px}
+.tick{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.tick:last-child{border-bottom:none}
+.tick input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--sindoor)}
+.tick span small{display:block;color:var(--ink-soft);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 20px;padding:4px 0}
+.opts label{display:flex;gap:6px;align-items:center}
+.opts input{accent-color:var(--sindoor)}
+.sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:640px){.form .row,.form .row.three,.sign{grid-template-columns:1fr} main{padding:18px 14px 60px}}
+@media print{
+  @page{size:A4;margin:14mm}
+  :root{--paper:#fff;--card:#fff;--ink:#000;--ink-soft:#444;--line:#bbb;--sindoor:#8a3f06;--brass:#0B6A9E;
+        --ok-soft:#fff;--warn-soft:#fff;--bad-soft:#fff;--brass-soft:#fff;--code-bg:#f2f2f2;--sindoor-soft:#fff}
+  body{font-size:11.5pt;line-height:1.4}
+  .bar,.noprint{display:none!important}
+  main{max-width:none;padding:0}
+  .hero{border:none;padding:0;margin-bottom:10px} .hero h1{font-size:18pt}
+  .card{break-inside:avoid;padding:8px 12px;margin:8px 0}
+  h2{font-size:13pt;margin:14px 0 4px;display:block;width:fit-content;break-after:avoid;page-break-after:avoid} .steps>li{break-inside:avoid}
+  .callout{break-inside:avoid;border:1px solid #999;border-left-width:4px}
+  a{color:inherit;text-decoration:none}
+  body.compact{font-size:9.5pt;line-height:1.3}
+  body.compact .hero p,body.compact .hero .meta,body.compact .lead{display:none}
+  body.compact .hero h1{font-size:15pt;margin:0} body.compact .hero{margin-bottom:4px}
+  body.compact h2{font-size:10.5pt;margin:8px 0 2px;border-top-width:2px;padding-top:2px}
+  body.compact .card{padding:5px 10px;margin:4px 0;border-radius:6px}
+  body.compact .form .row{gap:4px 14px;margin-bottom:4px}
+  body.compact .form label.f{font-size:7.5pt}
+  body.compact .form input[type=text]{padding:7px 2px 1px}
+  body.compact .tick{padding:2.5px 0} body.compact .tick input{width:12px;height:12px;margin-top:2px}
+  body.compact .tick span small{font-size:8pt;display:inline;margin-left:6px}
+  body.compact .callout{padding:4px 10px;margin:4px 0}
+  body.compact th,body.compact td{padding:3px 8px}
+  body.compact .form textarea{min-height:34px}
+  body.compact .sign{gap:10px} body.compact .small{display:none}
+}
+@media print{@page{margin:11mm} body.compact th,body.compact td{padding:2px 8px} body.compact .steps{margin:4px 0} body.compact .steps>li{padding:0 0 5px 30px} body.compact .steps>li::before{width:20px;height:20px;font-size:10pt;-webkit-print-color-adjust:exact;print-color-adjust:exact} body.compact .steps>li>b:first-child{font-size:10.5pt} body.compact .see{padding:2px 8px;margin-top:2px}}
+</style>
+</head>
+<body class="compact">
+<div class="bar">
+  <a href="index.html">&larr; SiddhiGL documents</a>
+  <button onclick="window.print()">Print or save as PDF</button>
+</div>
+<main>
+<div class="hero">
+  <div class="no">Document 5</div>
+  <h1>Welcome to SiddhiGL: your first day</h1>
+  <p>For the customer's admin, handed over at go-live. Support fills in the boxes below, prints it, and gives it to the admin. One sheet.</p>
+  <div class="meta">
+    <span class="pill">For: the customer's admin</span>
+    <span class="pill grey">Last checked 18 Oct 2026</span>
+    <span class="pill warn">Screenshots to be added</span>
+  </div>
+</div>
+
+<p class="noprint small">Support: fill in the boxes on screen, then "Print or save as PDF". Never write a password on this card.</p>
+
+<h2>1. Your sign-in details</h2>
+<div class="form"><div class="card">
+  <div class="row one"><div><label class="f">Address (type it exactly)</label><input type="text" value="https://siddhigl-web.pages.dev"></div></div>
+  <div class="row three"><div><label class="f">Company</label><input type="text"></div><div><label class="f">Tenant ID</label><input type="text"></div><div><label class="f">Your username</label><input type="text" value="admin"></div></div>
+</div></div>
+<div class="callout amber"><b>Capital letters matter</b>Type the Tenant ID, username and password exactly as given. Your password is yours alone: nobody from support will ever ask for it.</div>
+
+<h2>2. Sign in for the first time</h2>
+<ol class="steps">
+  <li><b>Open the address</b>In Chrome or Edge, on a computer or phone. Bookmark it.</li>
+  <li><b>Type Tenant ID, username and the temporary password</b>The temporary password came to you by email or phone. Then click Sign in.</li>
+  <li><b>Set your own password</b>SiddhiGL asks for it straight away. Choose one you will remember and others cannot guess.<span class="see">your company name in the left menu.</span></li>
+</ol>
+
+<h2>3. Where things are</h2>
+<div class="tbl"><table>
+  <tr><th>Left menu</th><th>Use it for</th></tr>
+  <tr><td class="k">Sales</td><td>New sale bill, sales returns, and the lists of bills.</td></tr>
+  <tr><td class="k">Purchase</td><td>New purchase bill, purchase returns, and their lists.</td></tr>
+  <tr><td class="k">Parties</td><td>Your customers and suppliers.</td></tr>
+  <tr><td class="k">Inventory</td><td>Items, price list, stock balance.</td></tr>
+  <tr><td class="k">Vouchers</td><td>Payments, receipts and journal entries; pending and posted vouchers.</td></tr>
+  <tr><td class="k">Reports</td><td>Trial Balance, Ledger, Day Book, Profit &amp; Loss, Balance Sheet, Aging.</td></tr>
+  <tr><td class="k">VAT / IRD Reports</td><td>Bikri Khata (sales register) and Kharid Khata (purchase register).</td></tr>
+  <tr><td class="k">Administration</td><td>Users &amp; Roles, Settings, Audit Log. Only the admin sees this.</td></tr>
+</table></div>
+
+<h2>4. Your team</h2>
+<p>Give every person their own login, so the Audit Log shows who did what. Never share one login.</p>
+<p><b>Roles:</b> <b>Viewer</b> looks at lists and reports only. <b>User</b> also makes bills, returns and vouchers. <b>Manager</b> also items, prices, item groups, HS codes and stock adjustment. <b>Admin</b> does everything, including users and settings.</p>
+<ul>
+  <li><b>Add a person:</b> Administration → Users &amp; Roles. Give them a temporary password; they set their own at first sign-in.</li>
+  <li><b>A staff member forgot their password:</b> you reset it in the same screen.</li>
+  <li><b>Someone leaves:</b> deactivate their login there the same day.</li>
+  <li><b>You (the admin) forgot your password:</b> call support.</li>
+</ul>
+
+<h2>5. Getting help</h2>
+<div class="form"><div class="card">
+  <div class="row" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div><label class="f">Support contact</label><input type="text"></div><div><label class="f">Phone</label><input type="text"></div><div><label class="f">Email</label><input type="text"></div><div><label class="f">Hours</label><input type="text"></div></div>
+</div></div>
+<p><b>When you call, have ready:</b> your Tenant ID, your username, the screen you were on, the exact message you saw, and the bill or voucher number if there is one. A screenshot helps most.</p>
+
+</main>
+</body>
+</html>

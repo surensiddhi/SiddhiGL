@@ -1,0 +1,1727 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiddhiGL Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F3EA; --card:#FFFFFF; --ink:#26201A; --ink-soft:#6B6154; --line:#E5DCCB;
+  --sindoor:#B45309; --sindoor-soft:#FBEBD3; --brass:#0B6A9E; --brass-soft:#E1EEF6;
+  --ok:#2E7D51; --ok-soft:#E3F1E8; --warn:#A0600A; --warn-soft:#FBEFD9; --bad:#B23A3A; --bad-soft:#F8E1E1;
+  --blue:#2F5F9E; --blue-soft:#E3ECF7; --code-bg:#F1EADC;
+  --font:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#16130F; --card:#211C16; --ink:#EFE6D8; --ink-soft:#B3A590; --line:#3A3027;
+    --sindoor:#F0A33C; --sindoor-soft:#3A2A12; --brass:#7CC0EA; --brass-soft:#17303F;
+    --ok:#6CC38F; --ok-soft:#1C3326; --warn:#E3A84E; --warn-soft:#3A2C14; --bad:#EB7C7C; --bad-soft:#3B1E1E;
+    --blue:#8DB4E8; --blue-soft:#1D2A3C; --code-bg:#2B241C;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#16130F; --card:#211C16; --ink:#EFE6D8; --ink-soft:#B3A590; --line:#3A3027;
+  --sindoor:#F0A33C; --sindoor-soft:#3A2A12; --brass:#7CC0EA; --brass-soft:#17303F;
+  --ok:#6CC38F; --ok-soft:#1C3326; --warn:#E3A84E; --warn-soft:#3A2C14; --bad:#EB7C7C; --bad-soft:#3B1E1E;
+  --blue:#8DB4E8; --blue-soft:#1D2A3C; --code-bg:#2B241C;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--sindoor)}
+code,kbd,pre{font-family:var(--mono);font-size:.86em}
+code{background:var(--code-bg);padding:1px 5px;border-radius:4px;word-break:break-word}
+pre{background:var(--code-bg);padding:12px 14px;border-radius:8px;overflow-x:auto;line-height:1.5;margin:10px 0}
+pre code{background:none;padding:0;word-break:normal}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--line);padding:20px 14px;background:var(--card)}
+.brand{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+.logo{width:38px;height:38px;border-radius:10px;background:var(--sindoor);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;flex:none}
+.brand b{display:block;font-size:15px}
+.brand span{font-size:12px;color:var(--ink-soft)}
+#q{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;margin-bottom:10px}
+nav a{display:block;padding:5px 8px;border-radius:6px;color:var(--ink);text-decoration:none;font-size:14px}
+nav a:hover,nav a.on{background:var(--sindoor-soft);color:var(--sindoor)}
+nav a.sub{padding-left:22px;font-size:13px;color:var(--ink-soft)}
+nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);margin:14px 8px 4px;font-weight:600}
+.theme{margin-top:16px;width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+main{padding:28px 40px 80px;max-width:1080px;min-width:0}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:28px}
+.hero h1{margin:0 0 4px;font-size:28px;color:var(--sindoor)}
+.hero p{margin:6px 0;color:var(--ink-soft)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--brass-soft);color:var(--brass);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.blue{background:var(--blue-soft);color:var(--blue)}
+.pill.grey{background:var(--code-bg);color:var(--ink-soft)}
+section{margin:0 0 44px}
+h2{font-size:23px;margin:0 0 6px;padding-top:6px;border-top:3px solid var(--sindoor);display:inline-block}
+h2 .n{color:var(--brass);margin-right:6px}
+.lead{color:var(--ink-soft);margin:4px 0 16px}
+h3{font-size:17px;margin:26px 0 8px}
+h4{font-size:15px;margin:16px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card h4{margin-top:0}
+.callout{border-left:4px solid var(--brass);background:var(--brass-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.red{border-color:var(--bad);background:var(--bad-soft)}
+.callout.green{border-color:var(--ok);background:var(--ok-soft)}
+.callout.amber{border-color:var(--warn);background:var(--warn-soft)}
+.callout b:first-child{display:block;margin-bottom:2px}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--code-bg);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.k{white-space:nowrap;font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ol,ul{padding-left:22px} li{margin:3px 0}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps>li{counter-increment:s;position:relative;padding:4px 0 8px 40px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:3px;width:28px;height:28px;border-radius:50%;background:var(--sindoor);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 16px}
+details[open]{padding-bottom:10px}
+summary{cursor:pointer;padding:11px 0;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--brass);display:inline-block;width:16px;transition:transform .15s}
+details[open]>summary::before{transform:rotate(90deg)}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;overflow-x:auto}
+.diagram svg{display:block;min-width:820px;width:100%;height:auto}
+svg text{font-family:var(--font)}
+.sv-box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+.sv-client{fill:var(--sindoor-soft);stroke:var(--sindoor);stroke-width:1.5}
+.sv-cf{fill:var(--brass-soft);stroke:var(--brass);stroke-width:1.5}
+.sv-db{fill:var(--ok-soft);stroke:var(--ok);stroke-width:1.5}
+.sv-t{fill:var(--ink);font-size:13px;font-weight:600}
+.sv-s{fill:var(--ink-soft);font-size:11px}
+.sv-h{fill:var(--ink-soft);font-size:11px;font-weight:700;letter-spacing:.08em}
+.sv-line{stroke:var(--ink-soft);stroke-width:1.4;fill:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink-soft);margin:8px 4px 2px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:600}
+.flow i{color:var(--ink-soft);font-style:normal}
+.hide{display:none!important}
+.small{font-size:13px;color:var(--ink-soft)}
+.np{font-family:"Noto Sans Devanagari",var(--font)}
+.top{position:fixed;right:18px;bottom:18px;background:var(--sindoor);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.menu-btn{display:none}
+/* file tree */
+.ft-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 10px}
+.ft-btn{font:inherit;font-size:13px;font-weight:600;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ft-btn:hover{border-color:var(--brass)}
+.ft{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 6px;font-size:14px}
+.ft details{background:none;border:none;margin:0;padding:0}
+.ft details[open]{padding:0}
+.ft summary{padding:0;font-weight:normal}
+.ft summary::before{content:none}
+.ft-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 400px;gap:10px;align-items:center;padding:5px 8px;border-radius:7px}
+.ft summary.ft-row{cursor:pointer}
+.ft-row:hover{background:var(--brass-soft)}
+.ft-name{display:flex;align-items:center;gap:7px;min-width:0}
+.ft-name b,.ft-name span.nm{font-family:var(--mono);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ft-name b{color:var(--sindoor)}
+.ft-chev{width:14px;flex:none;color:var(--ink-soft);transition:transform .15s;display:inline-block;text-align:center;font-size:11px}
+details[open]>summary .ft-chev{transform:rotate(90deg)}
+.ft-type{flex:none;min-width:30px;height:18px;padding:0 4px;border-radius:4px;font:700 9.5px/18px var(--font);text-align:center;color:#fff;letter-spacing:.02em}
+.t-dir{background:#8A6A2F}.t-ts{background:#2F6DB5}.t-html{background:#D2572B}.t-js{background:#9A7600}.t-css{background:#7A4FB0}
+.t-cfg{background:#6E6252}.t-sec{background:#B23A3A}.t-sql{background:#2F6E9E}.t-md{background:#4A6FA5}.t-doc{background:#2B5797}.t-xls{background:#1F7244}
+.ft-desc{color:var(--ink-soft);font-size:13px;line-height:1.45}
+.ft-kids{margin-left:17px;border-left:1px dashed var(--line);padding-left:6px}
+.ft-tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;justify-self:start}
+.ft-tag.live{background:var(--ok-soft);color:var(--ok)}
+.ft-tag.repo{background:var(--code-bg);color:var(--ink-soft)}
+.ft-tag.secret{background:var(--bad-soft);color:var(--bad)}
+.ft-tag.warn{background:var(--warn-soft);color:var(--warn)}
+.ft-tag.own{background:var(--blue-soft);color:var(--blue)}
+@media (max-width:1150px){.ft-row{grid-template-columns:minmax(0,1fr) 92px 290px}}
+@media (max-width:900px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  aside{position:fixed;inset:0 auto 0 0;width:280px;z-index:20;transform:translateX(-100%);transition:transform .2s;box-shadow:2px 0 12px rgba(0,0,0,.2)}
+  aside.open{transform:none}
+  main{padding:64px 16px 80px}
+  .menu-btn{display:block;position:fixed;top:12px;left:12px;z-index:21;background:var(--sindoor);color:#fff;border:none;border-radius:8px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600}
+  .hero h1{font-size:23px}
+}
+@media (max-width:700px){
+  .ft-row{grid-template-columns:1fr auto;row-gap:2px}
+  .ft-desc{grid-column:1 / -1;padding-left:41px}
+  .ft-name b,.ft-name span.nm{white-space:normal;overflow-wrap:anywhere}
+  .ft-kids{margin-left:9px}
+}
+@media print{aside,.top,.menu-btn,#q,.ft-bar{display:none}.layout{display:block}main{max-width:none;padding:0}details{display:block}details>*{display:block}}
+</style>
+</head>
+<body>
+<button class="menu-btn" id="menuBtn">☰ Menu</button>
+<div class="layout">
+<aside id="side">
+  <div class="brand"><div class="logo">GL</div><div><b>SiddhiGL Guide</b><span>Developer · Support · User</span></div></div>
+  <input id="q" type="search" placeholder="Search this guide…" autocomplete="off">
+  <nav id="nav">
+    <div class="grp">Start</div>
+    <a href="#start">0. Start here</a>
+    <div class="grp">Understand</div>
+    <a href="#arch">1. Architecture &amp; design</a>
+    <a class="sub" href="#arch-diagram">System diagram</a>
+    <a class="sub" href="#arch-layers">Layers &amp; principles</a>
+    <a class="sub" href="#arch-tenant">Tenants, roles &amp; security</a>
+    <a class="sub" href="#arch-ui">Screen patterns</a>
+    <a href="#folders">2. Folders &amp; files</a>
+    <a href="#how">3. How it works</a>
+    <a class="sub" href="#how-boot">Start-up, login, router</a>
+    <a class="sub" href="#how-rpc">Calling the database</a>
+    <a class="sub" href="#how-menu">Menu system</a>
+    <a class="sub" href="#how-masters">Masters &amp; lookups</a>
+    <a class="sub" href="#how-voucher">Vouchers</a>
+    <a class="sub" href="#how-bills">Sales &amp; purchase bills</a>
+    <a class="sub" href="#how-inv">Inventory</a>
+    <a class="sub" href="#how-import">Import goods (LC)</a>
+    <a class="sub" href="#how-reports">Reports</a>
+    <a class="sub" href="#how-vat">VAT / IRD reports</a>
+    <a class="sub" href="#how-udf">User defined reports</a>
+    <a class="sub" href="#how-csv">CSV import wizard</a>
+    <a class="sub" href="#how-wizard">Setup wizard</a>
+    <a class="sub" href="#how-dates">BS dates</a>
+    <div class="grp">Do</div>
+    <a href="#build">4. Run, build &amp; deploy</a>
+    <a href="#db">5. Database reference</a>
+    <a class="sub" href="#db-tables">Tables</a>
+    <a class="sub" href="#db-fn">Function signatures</a>
+    <a class="sub" href="#db-menu">Menu rows</a>
+    <a href="#ops">6. Support: onboard a customer</a>
+    <a class="sub" href="#ops-create">Create the tenant</a>
+    <a class="sub" href="#ops-wizard">Setup in the app</a>
+    <a class="sub" href="#ops-users">Users &amp; roles</a>
+    <a class="sub" href="#ops-clean">Reset &amp; cleanup scripts</a>
+    <a href="#lc">7. User guide: Import LC</a>
+    <div class="grp">Reference</div>
+    <a href="#terms">8. Rules &amp; terms</a>
+    <a href="#status">9. Status &amp; backlog</a>
+    <a href="#decisions">10. Decisions &amp; why</a>
+    <a href="#traps">11. Traps we fell into</a>
+    <a href="#docs">12. Old documents map</a>
+  </nav>
+  <button class="theme" id="themeBtn">Toggle light / dark</button>
+</aside>
+
+<main id="main">
+<div class="hero">
+  <h1>SiddhiGL — the complete guide</h1>
+  <p><b>SiddhiGL</b> is a web-based, multi-tenant, double-entry accounting system for Nepali small and medium businesses. It covers vouchers, sales and purchase bills, inventory, import (LC) costing, VAT registers for IRD, and financial reports, with Bikram Sambat dates throughout.</p>
+  <p>This one page replaces the Word and Markdown documents in the project folder. Read it top to bottom and you will know what exists, how it works, how to onboard a customer, and how to change it safely.</p>
+  <div class="meta">
+    <span class="pill">siddhigl-web.pages.dev</span>
+    <span class="pill blue">Nepal Data Systems Pvt. Ltd.</span>
+    <span class="pill ok">Database checked live 2 Oct 2026</span>
+    <span class="pill warn">Last local build 16 Sep 2026 · deploy to confirm</span>
+    <span class="pill grey">Guide updated 2 Oct 2026 · change note added 5 Oct 2026</span>
+    <span class="pill">All documents: <a href="index.html" style="color:inherit">index</a></span>
+    <span class="pill">Companion: <a href="SiddhiGL-Accounting-Guide.html" style="color:inherit">Accounting &amp; VAT Guide</a></span>
+  </div>
+</div>
+
+<!-- ============================ 0 START ============================ -->
+<section id="start">
+  <h2><span class="n">0</span>Start here</h2>
+  <p class="lead">Your first day. Read this, then follow the reading path.</p>
+
+  <div class="callout amber" id="changes-oct5"><b>Changed on 5 Oct 2026 — read this first; it overrides older text further down</b>
+    <ul>
+      <li><b>Customers are created in a separate SiddhiGL Admin console</b> (<code>https://siddhigl-admin.pages.dev</code>), not with SQL. Code: <code>admin/site/index.html</code> and <code>admin/worker/admin-worker.js</code>; setup and "how to add a feature" in <code>admin/README.md</code>. Support steps: <a href="2-register-new-customer.html">2. Registering a new customer</a>.</li>
+      <li><b>The customer Worker has an allow-list.</b> <code>worker/worker.js</code> forwards only the function names in its <code>RULES</code> table. <b>A new screen that calls a new database function must add the name there</b>, or the call returns 403 "Function not allowed". Console functions must never be listed there.</li>
+      <li><b>Session tokens.</b> <code>login_verify</code> now returns a signed token (12 hours). Every call except login must carry it; the Worker takes tenant and user from the token and overwrites what the browser sent. The check cannot be switched off: the temporary rollout switch <code>ENFORCE_TOKEN</code> was removed on purpose. Needs the Worker secret <code>SESSION_SECRET</code>; without it the Worker refuses every call.</li>
+      <li><b>Keys.</b> <code>siddhigl-proxy</code> calls Supabase with the <code>anon</code> key (seen in the API logs), not <code>service_role</code> as rule 2 and section 4 say. So never <code>revoke … from anon</code> on a function the app uses. The <code>service_role</code> key is used only by the admin Workers.</li>
+      <li><b>Locked functions.</b> The unchecked <code>admin_*</code> functions, the destructive super-admin ones, <code>create_tenant_with_users</code> and all <code>onboard_*</code> functions are closed to <code>anon</code> and <code>authenticated</code>. They work from the SQL editor and through the admin Workers.</li>
+      <li><b>Templates.</b> <code>TPL-TRADING</code> was corrected (41 posting types; tags only on posting-level rows; VAT Receivable, Opening Stock, Closing Stock added) and <code>TPL-SERVICE</code> was added (36 posting types). MOS received the same tag corrections.</li>
+      <li><b>Onboarding functions.</b> <code>onboard_precheck</code>, <code>onboard_new_customer</code>, <code>onboard_list_customers</code>, <code>onboard_reset_admin_password</code>, <code>onboard_whoami</code>. Permission: <code>users.can_onboard</code> or super admin, checked by <code>_onb_require</code>.</li>
+      <li><b>Profit &amp; Loss fixed.</b> <code>get_profit_loss</code> now counts only income (<code>I</code>) and expense (<code>O</code>) accounts. Before, balance-sheet accounts fell under Operating Expenses and the net result came to zero. Nothing else in the function changed.</li>
+      <li><b>Where a setting belongs</b> (agreed rule): a choice that differs per customer goes in the database (<code>company_config</code>, account-type tags); a security or system switch goes in the Worker's settings; an accounting rule that is always true goes inside the database function and is not made adjustable.</li>
+    </ul>
+    <span class="small">Full records are in the Claude project: <code>security-lockdown-2026-10-05</code>, <code>template-proposal</code>, <code>new-customer-form-build</code>. Sections 1, 4, 5 and 6 below still need rewriting to match.</span>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h4>What the app is</h4>
+      <p>A single-page web app (TypeScript, built with Vite) hosted on Cloudflare Pages. It installs on a phone or PC like an app (a PWA). Every piece of data lives in one PostgreSQL database on Supabase, shared by all customers and separated by a <code>tenant_id</code>.</p>
+      <p class="small">It is a web port of Suren's mature Delphi GL system. An earlier Google Apps Script version existed; the code comments still say "mirrors the GAS …" in places.</p></div>
+    <div class="card"><h4>The one principle</h4>
+      <p><b>All business logic lives in PostgreSQL functions.</b> The browser only collects input and shows results. A screen never builds SQL and never decides an accounting rule.</p>
+      <p class="small">Why: the same functions can later sit behind a self-hosted API (FastAPI + PostgreSQL) with no rewrite of the rules.</p></div>
+  </div>
+
+  <h3>Who should read what</h3>
+  <div class="grid3">
+    <div class="card"><h4>Developer</h4><p>Sections <a href="#arch">1</a>–<a href="#db">5</a>, then <a href="#decisions">10</a> and <a href="#traps">11</a>.</p></div>
+    <div class="card"><h4>Support staff</h4><p>Section <a href="#ops">6</a> (onboarding), plus <a href="#how-menu">Menu system</a> and <a href="#how-udf">User defined reports</a>.</p></div>
+    <div class="card"><h4>End user</h4><p>Section <a href="#lc">7</a> (Import LC) and the glossary in <a href="#terms">8</a>.</p></div>
+    <div class="card"><h4>New to accounting?</h4><p>Read the <a href="SiddhiGL-Accounting-Guide.html">Accounting &amp; VAT Guide</a> first. It explains debit, credit, VAT and landed cost from zero.</p></div>
+  </div>
+
+  <h3>The 7 rules you must never break</h3>
+  <div class="callout red"><b>1. Never touch a <code>lite_</code> function.</b>The Supabase project is shared with mGL Lite. Its 47 functions all start with <code>lite_</code>. Changing one breaks another product.</div>
+  <div class="callout red"><b>2. The <code>service_role</code> key lives only in the Cloudflare Worker.</b>Never in the browser bundle, never in a file in the repo. The Worker <code>siddhigl-proxy</code> must stay separate from <code>mgl-proxy</code>; never share secrets between them.</div>
+  <div class="callout red"><b>3. Every database function takes <code>p_tenant</code> and <code>p_caller</code>, and checks them.</b>A function without a tenant filter leaks one customer's books to another. Use <code>user_has_rank()</code> for role checks inside the function, not only in the screen.</div>
+  <div class="callout"><b>4. Deactivate, never delete.</b>Accounts, parties, items, users and cost centres are switched off, not removed. This protects the audit trail. Posted documents are voided, not edited.</div>
+  <div class="callout"><b>5. No stored balances, no automatic COGS.</b>Every balance is calculated from transactions. Selling a stock item does <b>not</b> post a cost-of-goods entry; the trading P&amp;L is periodic. Do not add either without Suren's explicit say.</div>
+  <div class="callout"><b>6. Changing a function's parameters? Drop the old one first.</b><code>CREATE OR REPLACE</code> with a new parameter list silently creates a second copy. Then run <code>notify pgrst, 'reload schema';</code>.</div>
+  <div class="callout"><b>7. Design first, then code.</b>Agree the design with Suren and write it down before building. Prefer small, single-purpose functions and files over clever ones.</div>
+
+  <h3>Suggested reading path (day 1)</h3>
+  <ol class="steps">
+    <li>Read sections <a href="#arch">1</a>, <a href="#folders">2</a> and <a href="#how">3</a> (about 45 minutes).</li>
+    <li>Log in to a test tenant and use every menu group. Enter a Journal Voucher, approve it, post it, and find it in the Ledger.</li>
+    <li>Run the code locally (<a href="#build">section 4</a>).</li>
+    <li>Read <code>src/main.ts</code>, <code>src/lib/rpc.ts</code> and <code>src/lib/session.ts</code>. They are short and explain the whole plumbing.</li>
+    <li>Read one small screen end to end: <code>views/cost-centre.ts</code> with <code>services/cost-centre.ts</code>. Every master screen follows that shape.</li>
+    <li>Read <a href="#traps">Traps we fell into</a> before your first change.</li>
+  </ol>
+</section>
+
+<!-- ============================ 1 ARCH ============================ -->
+<section id="arch">
+  <h2><span class="n">1</span>Architecture &amp; design</h2>
+  <p class="lead">A thin browser app, a tiny pass-through proxy, and a database that does the thinking.</p>
+
+  <h3 id="arch-diagram">System diagram</h3>
+  <div class="diagram">
+  <svg viewBox="0 0 1000 470" role="img" aria-label="SiddhiGL system architecture: browser app calls a Cloudflare Worker, which calls PostgreSQL functions on Supabase">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--ink-soft)"/></marker></defs>
+    <text x="20" y="22" class="sv-h">USER'S BROWSER</text>
+    <text x="372" y="22" class="sv-h">CLOUDFLARE</text>
+    <text x="682" y="22" class="sv-h">SUPABASE (POSTGRESQL)</text>
+
+    <rect x="10" y="34" width="310" height="424" rx="16" class="sv-box"/>
+    <rect x="26" y="50" width="278" height="92" rx="10" class="sv-client"/>
+    <text x="40" y="72" class="sv-t">main.ts  (router + app shell)</text>
+    <text x="40" y="90" class="sv-s">hash routes: #voucher-list, #ledger …</text>
+    <text x="40" y="106" class="sv-s">loads one view file per route, on demand</text>
+    <text x="40" y="122" class="sv-s">sidebar built from the menus table</text>
+
+    <rect x="26" y="154" width="278" height="92" rx="10" class="sv-client"/>
+    <text x="40" y="176" class="sv-t">views/*.ts  (38 files, 48 routes)</text>
+    <text x="40" y="194" class="sv-s">build HTML, read inputs, show results</text>
+    <text x="40" y="210" class="sv-s">no SQL, no accounting rules</text>
+    <text x="40" y="226" class="sv-s">role checks here only hide buttons</text>
+
+    <rect x="26" y="258" width="278" height="92" rx="10" class="sv-client"/>
+    <text x="40" y="280" class="sv-t">services/*.ts  (thin wrappers)</text>
+    <text x="40" y="298" class="sv-s">one small function per database call</text>
+    <text x="40" y="314" class="sv-s">adds ctx() = { p_tenant, p_caller }</text>
+    <text x="40" y="330" class="sv-s">lib/rpc.ts sends it to the Worker</text>
+
+    <rect x="26" y="362" width="278" height="82" rx="10" class="sv-box"/>
+    <text x="40" y="384" class="sv-t">Kept in the browser</text>
+    <text x="40" y="402" class="sv-s">localStorage: login session only</text>
+    <text x="40" y="418" class="sv-s">service worker: cached app files (PWA)</text>
+    <text x="40" y="434" class="sv-s">no accounting data is stored locally</text>
+
+    <rect x="360" y="34" width="290" height="120" rx="16" class="sv-cf"/>
+    <text x="376" y="58" class="sv-t">Pages project  siddhigl-web</text>
+    <text x="376" y="76" class="sv-s">serves the built files from dist/</text>
+    <text x="376" y="92" class="sv-s">siddhigl-web.pages.dev</text>
+    <text x="376" y="108" class="sv-s">custom domain gl.siddhi.cc (pending)</text>
+    <text x="376" y="124" class="sv-s">_redirects sends every path to index.html</text>
+
+    <rect x="360" y="232" width="290" height="140" rx="16" class="sv-cf"/>
+    <text x="376" y="256" class="sv-t">Worker  siddhigl-proxy</text>
+    <text x="376" y="274" class="sv-s">accepts only POST /rpc/&lt;function_name&gt;</text>
+    <text x="376" y="290" class="sv-s">adds the secret service_role key</text>
+    <text x="376" y="306" class="sv-s">forwards to Supabase /rest/v1/rpc/…</text>
+    <text x="376" y="322" class="sv-s">CORS: only our sites + localhost</text>
+    <text x="376" y="338" class="sv-s">secrets: SUPABASE_URL, SUPABASE_KEY,</text>
+    <text x="376" y="354" class="sv-s">ALLOW_ORIGIN</text>
+
+    <rect x="690" y="34" width="300" height="424" rx="16" class="sv-db"/>
+    <rect x="706" y="50" width="268" height="124" rx="10" class="sv-box"/>
+    <text x="720" y="72" class="sv-t">Functions (about 160 for SiddhiGL)</text>
+    <text x="720" y="90" class="sv-s">check tenant and role first</text>
+    <text x="720" y="106" class="sv-s">validate, number, post Dr/Cr entries</text>
+    <text x="720" y="122" class="sv-s">save_voucher · bill_save · get_ledger</text>
+    <text x="720" y="138" class="sv-s">import_landing_post · udf_report_run</text>
+    <text x="720" y="158" class="sv-s">+ 47 lite_ functions (mGL Lite, hands off)</text>
+
+    <rect x="706" y="186" width="268" height="124" rx="10" class="sv-box"/>
+    <text x="720" y="208" class="sv-t">Tables (35, every row has tenant_id)</text>
+    <text x="720" y="226" class="sv-s">account_types → chart_of_accounts</text>
+    <text x="720" y="242" class="sv-s">tran_head / tran_detail = the ledger</text>
+    <text x="720" y="258" class="sv-s">bill_head / bill_detail · item_trans</text>
+    <text x="720" y="274" class="sv-s">import_shipment + 3 line tables</text>
+    <text x="720" y="294" class="sv-s">row-level security on most tables</text>
+
+    <rect x="706" y="322" width="268" height="122" rx="10" class="sv-box"/>
+    <text x="720" y="344" class="sv-t">Safety nets</text>
+    <text x="720" y="362" class="sv-s">audit trigger writes every change</text>
+    <text x="720" y="378" class="sv-s">to audit_log</text>
+    <text x="720" y="398" class="sv-s">v_* views + udf_report_reader role</text>
+    <text x="720" y="414" class="sv-s">sandbox user-written report SQL</text>
+    <text x="720" y="432" class="sv-s">pgcrypto bcrypt for passwords</text>
+
+    <path d="M320 96 H358" class="sv-line" marker-start="url(#ar)"/>
+    <text x="325" y="88" class="sv-s">files</text>
+    <path d="M304 304 H358" class="sv-line" marker-end="url(#ar)"/>
+    <text x="312" y="296" class="sv-s">JSON</text>
+    <path d="M650 304 H688" class="sv-line" marker-end="url(#ar)"/>
+    <text x="655" y="296" class="sv-s">+ key</text>
+  </svg>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--sindoor-soft);border:1px solid var(--sindoor)"></i>Runs in the browser</span>
+    <span><i style="background:var(--brass-soft);border:1px solid var(--brass)"></i>Cloudflare</span>
+    <span><i style="background:var(--ok-soft);border:1px solid var(--ok)"></i>Database</span>
+  </div>
+
+  <h3 id="arch-layers">Layers &amp; principles</h3>
+  <div class="tbl"><table>
+    <tr><th>Layer</th><th>Where</th><th>Job</th><th>Must not</th></tr>
+    <tr><td class="k">View</td><td><code>src/views/</code></td><td>Draw the screen, wire buttons, show errors.</td><td>Contain SQL or business rules.</td></tr>
+    <tr><td class="k">Service</td><td><code>src/services/</code></td><td>One wrapper per database function. Adds tenant and caller.</td><td>Transform or validate data.</td></tr>
+    <tr><td class="k">Proxy</td><td><code>worker/worker.js</code></td><td>Hide the database key. Enforce CORS.</td><td>Know anything about accounting.</td></tr>
+    <tr><td class="k">Function</td><td>PostgreSQL</td><td>Check permission, validate, number documents, post entries, build reports.</td><td>Depend on Supabase-only features.</td></tr>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><h4>Think of it in Delphi terms</h4>
+      <p>A view file is a <code>FormXxx</code> unit opened from a menu row. A service file is the data module. <code>ctx()</code> is the logged-in user passed to every stored procedure. The typeahead box (<code>attachLookup</code>) is the lookup combo.</p></div>
+    <div class="card"><h4>Standalone unit pattern</h4>
+      <p>Each screen is its own view + service + database function set. Nothing imports another screen. To add a screen you add files; you rarely edit existing ones.</p></div>
+  </div>
+
+  <h3 id="arch-tenant">Tenants, roles &amp; security</h3>
+  <div class="grid2">
+    <div class="card"><h4>Tenants</h4>
+      <p>One customer = one row in <code>tenants</code> with a short permanent code (for example <code>NDS</code>, <code>MOS</code>). The user types it at login as <b>Tenant ID</b>. Usernames only need to be unique inside a tenant.</p>
+      <p class="small"><code>tenant_modules</code> decides which optional modules a tenant sees.</p></div>
+    <div class="card"><h4>Four roles, ranked</h4>
+      <p><span class="pill grey">viewer 1</span> <span class="pill blue">user 2</span> <span class="pill">manager 3</span> <span class="pill ok">admin 4</span></p>
+      <p>The database is the judge: <code>role_rank()</code> and <code>user_has_rank(p_tenant, p_caller, 'manager')</code>. The browser mirrors the ranks in <code>session.ts</code> only to hide buttons.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <tr><th>Role</th><th>Typical use</th><th>Can do</th></tr>
+    <tr><td class="k">viewer</td><td>Owner, auditor</td><td>Lists and reports only.</td></tr>
+    <tr><td class="k">user</td><td>Data-entry staff</td><td>Enter vouchers, bills, import shipments. No approval.</td></tr>
+    <tr><td class="k">manager</td><td>Accountant</td><td>Also approve, post, void, and edit masters (items, groups, stock adjustment, departments).</td></tr>
+    <tr><td class="k">admin</td><td>Tenant owner</td><td>Everything, plus Users &amp; Roles, Settings, Setup Wizard, Audit Log.</td></tr>
+  </table></div>
+
+  <h4>How tenant safety is enforced</h4>
+  <ol>
+    <li>The browser sends <code>p_tenant</code> and <code>p_caller</code> with every call (<code>ctx()</code>).</li>
+    <li>Each function filters every query by <code>tenant_id</code> and checks the caller's rank. Functions are <code>SECURITY DEFINER</code>.</li>
+    <li>Older functions call <code>perform _set_tenant(p_tenant, p_caller)</code> first, which sets the session variable <code>app.tenant_id</code> that row-level security policies and the audit trigger read.</li>
+    <li>The audit trigger stamps <code>tenant_id</code> on every <code>audit_log</code> row.</li>
+  </ol>
+  <div class="callout red"><b>Known weakness: the Worker trusts whatever the browser sends.</b>Login returns user details but no signed token. The session is plain JSON in <code>localStorage</code>, and the Worker forwards any function name with the full-power key. Someone who knows the Worker address and a tenant code plus a username could call functions directly without a password. Before more customers go live, add a server-issued session token that the Worker verifies, and an allow-list of callable function names. See <a href="#status">backlog</a>.</div>
+
+  <h3 id="arch-ui">Screen patterns</h3>
+  <p>Reuse one of these shapes. Do not invent a new one.</p>
+  <div class="tbl"><table>
+    <tr><th>Pattern</th><th>Used by</th><th>Shape</th></tr>
+    <tr><td class="k">Master list + side panel</td><td>Cost Centre, Department, Account Purposes, Item Group, Item Master</td><td>Table on the left, sticky add/edit panel on the right. Never a modal. Code locked after creation.</td></tr>
+    <tr><td class="k">Tree master</td><td>Account Type</td><td>Collapsible tree, "+ Child", filter, Excel export.</td></tr>
+    <tr><td class="k">Voucher lines</td><td>Journal Voucher</td><td>Free Dr/Cr lines; must balance.</td></tr>
+    <tr><td class="k">Locked-line voucher</td><td>Payment, Receipt</td><td>Party line and bank line are locked and computed; optional middle lines.</td></tr>
+    <tr><td class="k">Bill entry</td><td>Sales/Purchase bill and returns</td><td>Only business fields. The server builds the Dr/Cr entry.</td></tr>
+    <tr><td class="k">Draft, then post</td><td>Import Shipment</td><td>Edit freely as a draft; a separate "Land &amp; Post" makes it final, after a preview.</td></tr>
+    <tr><td class="k">Entry form + history</td><td>Stock Adjustment</td><td>Small form above a read-only recent list.</td></tr>
+    <tr><td class="k">Column-agnostic grid</td><td>User Defined Reports</td><td>Columns come from the data returned, not from code.</td></tr>
+    <tr><td class="k">Repeatable line table</td><td>Bill lines; Import items, PP lines, freight lines</td><td>Start with one row, "+ Add Line" to grow.</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Colours:</b> primary action amber <code>#D97706</code> (use class <code>.brand-accent</code> for the wordmark, never a hard-coded colour). Report headers sky blue <code>#0369a1</code> or dark <code>#111827</code>.</li>
+    <li><b>Dates:</b> wherever a Nepali date shows, show the English date beside it (classes <code>.date-bs</code> / <code>.date-ad</code>). Date filters accept either and sync both ways.</li>
+    <li><b>Tables:</b> <code>table-layout:fixed</code> with a <code>&lt;colgroup&gt;</code>, so columns do not jump when data changes.</li>
+    <li><b>Show/hide:</b> use <code>el.style.display</code>, not the <code>hidden</code> attribute (see <a href="#traps">Traps</a>).</li>
+  </ul>
+</section>
+
+<!-- ============================ 2 FOLDERS ============================ -->
+<section id="folders">
+  <h2><span class="n">2</span>Folders &amp; files</h2>
+  <p class="lead">Click a folder to open it. About 19,000 lines of TypeScript and CSS in <code>src/</code>.</p>
+  <div class="ft-bar">
+    <button class="ft-btn" id="ftOpen">Expand all</button>
+    <button class="ft-btn" id="ftClose">Collapse all</button>
+    <span class="small">Tags: <span class="ft-tag live">shipped</span> <span class="ft-tag repo">repo only</span> <span class="ft-tag secret">secret</span> <span class="ft-tag warn">unused</span> <span class="ft-tag own">server</span></span>
+  </div>
+  <div class="ft" id="ft"></div>
+  <p class="small">The database itself (tables and functions) is not in this folder. It lives only in Supabase. There are no migration files in the repo; see <a href="#status">backlog</a>.</p>
+</section>
+
+<!-- ============================ 3 HOW ============================ -->
+<section id="how">
+  <h2><span class="n">3</span>How it works</h2>
+  <p class="lead">Each part below says what happens, which files do it, and which database functions back it.</p>
+
+  <h3 id="how-boot">Start-up, login and the router</h3>
+  <ol class="steps">
+    <li><code>index.html</code> has two empty boxes: <code>#view-login</code> and <code>#app-shell</code> (sidebar + content). <code>main.ts</code> runs.</li>
+    <li>No session in <code>localStorage</code>? Show the login screen. It asks for <b>Tenant ID</b>, <b>Username</b>, <b>Password</b> and calls <code>login_verify</code>. Passwords are bcrypt hashes checked inside the database.</li>
+    <li>If <code>must_change_password</code> is true, the user is forced to <code>#change-password</code> first (<code>change_password</code>).</li>
+    <li>The sidebar is built once per login from <code>menu_list</code>.</li>
+    <li>The part of the address after <code>#</code> picks the screen. <code>VIEW_INIT</code> in <code>main.ts</code> maps each route to a view file, loaded only when first opened. Each view exports <code>init(el)</code>.</li>
+    <li>Parameters ride after a <code>?</code>, for example <code>#voucher-form?head_id=12</code> or <code>#udf-report-view?id=7</code>.</li>
+    <li>Logout clears the session and the lookup cache.</li>
+  </ol>
+  <p class="small">The Dashboard (<code>#dashboard</code>, the default) shows role-based cards from <code>dashboard_summary</code>. The database decides which cards a role sees: viewer gets "posted today"; user adds "pending approval"; manager and admin add month-to-date sales, purchases and returns.</p>
+
+  <h3 id="how-rpc">Calling the database</h3>
+<pre><code>// services/cost-centre.ts — the whole pattern
+import { rpc } from '../lib/rpc';
+import { ctx } from '../lib/session';
+
+export const ccSave = (code: string, name: string, active: boolean) =&gt;
+  rpc('cc_save', { ...ctx(), p_code: code, p_name: name, p_active: active });</code></pre>
+  <ul>
+    <li><code>ctx()</code> returns <code>{ p_tenant, p_caller }</code>. Spread it into every call.</li>
+    <li><code>rpc()</code> POSTs to <code>{VITE_WORKER_URL}/rpc/&lt;name&gt;</code>. On failure it throws an <code>Error</code> carrying the database's own message, so <code>raise exception 'Party is required'</code> in a function shows up as that text on screen.</li>
+    <li>Functions that take many fields accept one <code>payload jsonb</code> instead (<code>save_voucher</code>, <code>bill_save</code>, <code>adj_save</code>); tenant and caller are keys inside the payload.</li>
+  </ul>
+
+  <h3 id="how-menu">Menu system</h3>
+  <p>The menu is data, not code. The <code>menus</code> table is one global catalogue (no <code>tenant_id</code>). <code>menu_list(p_tenant, p_caller)</code> returns only rows the caller's role and the tenant's modules allow.</p>
+  <div class="tbl"><table>
+    <tr><th>Column</th><th>Meaning</th></tr>
+    <tr><td class="k">code / parent_code</td><td>Tree position. Top-level groups have no parent.</td></tr>
+    <tr><td class="k">node_type</td><td><code>B</code> = group (branch), <code>F</code> = screen (form). <b>Always set it on insert.</b></td></tr>
+    <tr><td class="k">form_name</td><td>Delphi-style name such as <code>vSaleForm</code>. <code>FORM_ROUTE</code> in <code>sidebar.ts</code> maps it to a route.</td></tr>
+    <tr><td class="k">min_role</td><td>Lowest role that sees it. Blank = everyone.</td></tr>
+    <tr><td class="k">module_id</td><td>If set, the tenant must have that module active in <code>tenant_modules</code>.</td></tr>
+    <tr><td class="k">icon</td><td>Top-level groups only. A key such as <code>sales</code>, <code>tax</code>; drawn from <code>ICON_PATHS</code>. Unknown key = a neutral dot.</td></tr>
+    <tr><td class="k">hidden, sort_order</td><td>Hide a row; order within its parent.</td></tr>
+  </table></div>
+  <div class="callout"><b>To add a screen to the menu</b>
+    <ol>
+      <li>Run <code>select code from menus order by code;</code> and pick a code nobody uses.</li>
+      <li>Insert the row with <code>node_type = 'F'</code>, its parent, <code>form_name</code>, <code>sort_order</code>, <code>min_role</code>.</li>
+      <li>If the screen is new, add <code>form_name → route</code> to <code>FORM_ROUTE</code> and the route to <code>VIEW_INIT</code>.</li>
+      <li>Log out and in. The menu is fetched once per login.</li>
+    </ol>
+  </div>
+  <p class="small">The sidebar also has a pinned Dashboard link (not in the table), a search box, Expand All / Collapse All, and a divider between groups. A group with no visible children is hidden.</p>
+
+  <h3 id="how-masters">Masters &amp; lookups</h3>
+  <div class="tbl"><table>
+    <tr><th>Master</th><th>Screen</th><th>Key points</th></tr>
+    <tr><td class="k">Account Type</td><td><code>account-type.ts</code></td><td>The tree that shapes the Balance Sheet and P&amp;L. Class: Asset, Liability, Equity, Income, Expense (<code>acc_class</code>; Expense is stored as <code>O</code>). Only <b>posting-level</b> types (<code>tran_level</code>) can hold accounts. A type can be flagged <b>Party account</b> (Debtor or Creditor). <code>acc_group</code> tags (SALES, PURCHASE …) drive system automation; tag only the posting-level row.</td></tr>
+    <tr><td class="k">Accounts (Chart of Accounts)</td><td><code>account-master.ts</code></td><td>Real ledger accounts under a posting-level type. Number = type code padded to 5 digits + 2-digit sequence (type <code>10201</code> → account <code>1020101</code>). One opening balance. Purpose checkboxes.</td></tr>
+    <tr><td class="k">Parties</td><td><code>party-master.ts</code></td><td>Customers and suppliers, kept <b>outside</b> the chart of accounts. Each links to a control account (Sundry Debtors / Creditors). Key = tenant + type + code, so one code can be both Debtor and Creditor. Credit due days, PAN, Account Officer.</td></tr>
+    <tr><td class="k">Cost Centre</td><td><code>cost-centre.ts</code></td><td>Branch or project tag. Sits on each <b>line</b>, not the voucher header.</td></tr>
+    <tr><td class="k">Department</td><td><code>department.ts</code></td><td>Which department a user belongs to. Clone of Cost Centre.</td></tr>
+    <tr><td class="k">Account Purposes</td><td><code>account-purpose.ts</code></td><td>Admin-made tags such as <code>BANK_CASH</code>, <code>FREIGHT_EXPENSE</code> that narrow account dropdowns.</td></tr>
+    <tr><td class="k">Item Group / Item Master</td><td><code>item-group.ts</code>, <code>item-master.ts</code></td><td>See <a href="#how-inv">Inventory</a>.</td></tr>
+  </table></div>
+
+  <h4>Add versus Edit</h4>
+  <p>A save function knows it is an edit only when the screen sends the <b>original</b> key (<code>p_orig_code</code>, <code>p_orig_account_no</code>). Send the tracking variable, never the visible input. Auto-suggested codes broke this once (see <a href="#traps">Traps</a>).</p>
+
+  <h4>Typeahead lookups</h4>
+  <p><code>attachLookup(input, { configName, onSelect })</code> turns any text box into a searchable dropdown. <code>LOOKUP_MAP</code> in <code>services/lookup.ts</code> names the database function behind each config.</p>
+  <ul>
+    <li><b>Small lists</b> (account types, cost centres, departments, users) load once and filter in memory.</li>
+    <li><b>Big lists</b> (accounts, parties, items) search on the server after 2 typed characters, and remember each answer for the session.</li>
+    <li>Only an allow-list of lookup names exists. The browser can never send raw SQL.</li>
+    <li>Tabbing out with an exact code or name typed accepts it; anything else is cleared so nothing looks chosen when it is not.</li>
+  </ul>
+
+  <h4>Account Purpose: narrowing a dropdown</h4>
+  <ol>
+    <li>Admin creates a purpose code in <b>Account Purposes</b>.</li>
+    <li>Admin ticks it on the right accounts in <b>Accounts</b>.</li>
+    <li>A developer points the field at it once: <code>configName: 'accounts_by_purpose', runtimeFilter: 'purpose=eq.BANK_CASH'</code>. Several codes may be comma-separated; any match counts.</li>
+  </ol>
+  <p class="small">Steps 1–2 only make accounts <i>eligible</i>; step 3 is what filters. If no account in the tenant carries the tag, the full list shows, so a screen never goes blank. Wired today: bank fields on Payment/Receipt, Bill settlement, Import Shipment bank fields (<code>BANK_CASH</code>), and Import freight lines (<code>FREIGHT_EXPENSE</code>). The Journal Voucher and bill-line account boxes stay unfiltered on purpose.</p>
+
+  <h3 id="how-voucher">Vouchers</h3>
+  <div class="flow"><span>Saved (unapproved)</span><i>→ approve →</i><span>Approved</span><i>→ post →</i><span>Posted</span></div>
+  <ul>
+    <li><b>Voucher List</b> has tabs New / Approved / All. Approve, unapprove and post need manager rank (<code>approve_voucher</code>, <code>unapprove_voucher</code>, <code>post_many</code>).</li>
+    <li><b>Journal Voucher</b> (<code>voucher-form.ts</code>): free lines, auto-numbered by <code>save_voucher</code>, editable until posted via <code>#voucher-form?head_id=X</code>.</li>
+    <li><b>Payment / Receipt Voucher</b> (<code>pv-rv.ts</code>, one shared file): pick a party and a bank/cash account; the party line and the bank line are built for you.</li>
+    <li>A line on a control account (one that <code>requires_party</code>) must carry a party. This rule holds on every screen.</li>
+    <li><code>company_config.lock_date</code> closes off earlier periods.</li>
+    <li>Data lands in <code>tran_head</code> (one row per voucher) and <code>tran_detail</code> (one row per Dr/Cr line). Every report reads these two tables.</li>
+  </ul>
+  <div class="callout amber"><b>Check: voucher types offered vs registered.</b>The Journal Voucher screen offers JV, PV, RV, CV, SV, PUR. The <code>tran_type</code> table holds JV, PV, RV, OB, SB, PB, SR, PR, ADJ, IMP, VOID, YC. CV, SV and PUR are not registered, so saving one should be rejected. Either register them or remove them from the dropdown.</div>
+
+  <h3 id="how-bills">Sales &amp; purchase bills</h3>
+  <p>Four document types share one form and one list (<code>bill-form.ts</code>, <code>bill-list.ts</code>): <b>SB</b> Sales Bill, <b>PB</b> Purchase Bill, <b>SR</b> Sales Return, <b>PR</b> Purchase Return.</p>
+  <ul>
+    <li><b>Bills post immediately on save.</b> No approval steps. A wrong bill is voided (<code>bill_void</code>, manager) and re-entered.</li>
+    <li>A line can pick an <b>item</b> (fills description, rate, account) or go straight to a ledger account.</li>
+    <li>Payment mode is Cash/Bank or Credit. Credit needs a party; the due date is bill date + the party's due days, or the company default.</li>
+    <li><b>VAT:</b> taxable lines × <code>vat_pct</code>. Sales credits VAT Payable; purchases debit VAT Receivable. Both accounts are chosen in Settings.</li>
+    <li>Purchase lines on stock items can carry Batch No and Expiry Date.</li>
+    <li>Each type numbers separately per fiscal year (<code>SR-2083/84-0001</code>).</li>
+  </ul>
+  <div class="tbl"><table>
+    <tr><th>Type</th><th>Debit</th><th>Credit</th><th>Stock</th></tr>
+    <tr><td class="k">SB Sales Bill</td><td>Customer (or cash/bank)</td><td>Sales + VAT Payable</td><td>Out</td></tr>
+    <tr><td class="k">PB Purchase Bill</td><td>Purchases + VAT Receivable</td><td>Supplier (or cash/bank)</td><td>In</td></tr>
+    <tr><td class="k">SR Sales Return</td><td>Sales + VAT Payable</td><td>Customer</td><td>In</td></tr>
+    <tr><td class="k">PR Purchase Return</td><td>Supplier</td><td>Purchases + VAT Receivable</td><td>Out</td></tr>
+  </table></div>
+  <p class="small">Inside <code>bill_save</code> two true/false values do all of this: "is it the sales side?" (SB, SR) and "debit the party?" (SB, PR). Returns are the mirror image of bills, with no separate code path.</p>
+
+  <h3 id="how-inv">Inventory</h3>
+  <ul>
+    <li><b>Tracking mode is per item.</b> <code>QTY</code> = quantity is tracked. <code>NONE</code> = a "bucket" item with no stock count. Both can live in one tenant. <code>company_config.track_stock</code> is only the default for new items.</li>
+    <li><b>Item Group</b> is a flat list with one optional parent level.</li>
+    <li><code>item_trans</code> is the stock ledger: one row per movement with qty in, qty out, rate, value, batch, expiry, and a link back to the source document.</li>
+    <li><b>Valuation</b> is weighted average (<code>item_stock_balance</code>).</li>
+    <li><b>Stock Adjustment</b> (manager): Lost or Damaged. Posts its own voucher (Dr expense, Cr inventory) and a stock-out row.</li>
+    <li><b>Near-Expiry Report</b> lists batches expiring within a chosen window. It is a report only; sales do not pick batches automatically.</li>
+  </ul>
+  <div class="callout red"><b>No perpetual cost of goods sold.</b>A sale of a stock item writes a stock-ledger row but posts no "Dr COGS / Cr Inventory" entry. Profit on trading is worked out for the period (opening stock + purchases − closing stock). This is deliberate.</div>
+
+  <h3 id="how-import">Import goods (LC)</h3>
+  <p>One shipment = one LC = one screen (<code>import-shipment-form.ts</code>). Sections: Letter of Credit, Shipment, Freight Forwarding, Customs / Pragyapan Patra, Lines, Settlement. The plain-language field guide is in <a href="#lc">section 7</a>.</p>
+  <div class="flow"><span>Draft (edit freely)</span><i>→ Land &amp; Post, with preview →</i><span>Landed (locked)</span></div>
+  <h4>What Land &amp; Post does (<code>import_landing_post</code>)</h4>
+  <ol>
+    <li>Takes the <b>settled FX rate</b> as an input.</li>
+    <li>Goods value = sum of item lines in foreign currency × booked rate.</li>
+    <li><b>Pool</b> = all customs duty (every PP line) + every freight line ticked <b>Capitalize</b>.</li>
+    <li>Splits the pool across item lines by each line's share of invoice value. Every line gets its rounded share; the <b>last line takes the exact remainder</b>, so nothing drifts by a paisa.</li>
+    <li>Posts <b>one</b> balanced voucher (type <code>IMP</code>) and writes stock-in rows at the landed rate.</li>
+  </ol>
+  <div class="tbl"><table>
+    <tr><th>Posting line</th><th>Dr / Cr</th><th>Account</th></tr>
+    <tr><td>Landed cost of goods (value + duty + capitalized freight)</td><td class="k">Dr</td><td>Each item's purchase account</td></tr>
+    <tr><td>Freight line not capitalized</td><td class="k">Dr</td><td>The account chosen on that line</td></tr>
+    <tr><td>Import VAT (all PP lines)</td><td class="k">Dr</td><td>VAT Receivable. Never part of cost.</td></tr>
+    <tr><td>Goods value at the settled rate</td><td class="k">Cr</td><td>Settlement account (bank)</td></tr>
+    <tr><td>Duty + import VAT</td><td class="k">Cr</td><td>Customs payment account (defaults to settlement account)</td></tr>
+    <tr><td>Freight line "Payable to Party"</td><td class="k">Cr</td><td>That party's own control account, with the party</td></tr>
+    <tr><td>Freight line "Paid via Bank/Cash"</td><td class="k">Cr</td><td>The bank/cash account on that line</td></tr>
+    <tr><td>Settled NPR − booked NPR</td><td class="k">Dr loss / Cr gain</td><td>FX Gain/Loss account from Settings</td></tr>
+  </table></div>
+  <ul>
+    <li><code>import_landing_preview</code> returns these exact lines first. The user sees them in a dialog with a debit = credit check, can Print or Export, and must confirm.</li>
+    <li><code>status</code> (draft / landed / voided) is the system state. <code>lc_status</code> (Issued → Shipped → Received → Settled → Closed) is a hand-set label with no effect on accounting.</li>
+    <li>LC types TT and Advance Payment hide the LC number, bank and expiry fields.</li>
+    <li>Two costing reports open from the shipment: <b>Cost Calculation Sheet</b> and <b>Itemwise Landing Cost</b>. Drafts show a live estimate; landed shipments show posted figures. The "incl. VAT per unit" column is a pricing aid only.</li>
+  </ul>
+
+  <h3 id="how-reports">Reports</h3>
+  <div class="tbl"><table>
+    <tr><th>Report</th><th>File</th><th>Function</th><th>Notes</th></tr>
+    <tr><td class="k">Trial Balance</td><td><code>trial-balance.ts</code></td><td><code>get_trial_balance</code></td><td>First check after any setup: debit = credit.</td></tr>
+    <tr><td class="k">General Ledger</td><td><code>ledger.ts</code></td><td><code>get_ledger</code></td><td>By account or by party. Find-in-page, CSV, print.</td></tr>
+    <tr><td class="k">Day Book</td><td><code>day-book.ts</code></td><td><code>get_day_book</code></td><td>Grouped by voucher: header, lines, footer.</td></tr>
+    <tr><td class="k">Balance Sheet</td><td><code>balance-sheet.ts</code></td><td><code>get_balance_sheet</code></td><td>Section → group → account. Shows a "Balanced" check row.</td></tr>
+    <tr><td class="k">Profit &amp; Loss</td><td><code>profit-loss.ts</code></td><td><code>get_profit_loss</code></td><td>Detects Service or Trading. Gross and net profit.</td></tr>
+    <tr><td class="k">Aging</td><td><code>aging.ts</code></td><td><code>get_aging</code></td><td>Receivables or payables in the four buckets set in Settings.</td></tr>
+    <tr><td class="k">Stock Balance</td><td><code>stock-balance.ts</code></td><td><code>item_stock_balance</code></td><td>Qty in, out, balance, average rate, value.</td></tr>
+    <tr><td class="k">Near-Expiry</td><td><code>expiry-report.ts</code></td><td><code>item_expiry_report</code></td><td>Highlights 15 days or less.</td></tr>
+    <tr><td class="k">Audit Log</td><td><code>audit-log.ts</code></td><td><code>get_audit_log</code></td><td>Admin. Who changed what, with before/after.</td></tr>
+  </table></div>
+  <p class="small">Most financial reports take a <code>p_status</code> filter, so you can view posted entries only or include unposted ones (marked provisional).</p>
+
+  <h3 id="how-vat">VAT / IRD reports</h3>
+  <div class="tbl"><table>
+    <tr><th>Report</th><th>Source</th><th>Output</th></tr>
+    <tr><td class="k np">बिक्री खाता Bikri Khata (Sales Register)</td><td>Sales Bills</td><td>Real <code>.xlsx</code> in IRD's upload layout, 15 columns.</td></tr>
+    <tr><td class="k np">खरिद खाता Kharid Khata (Purchase Register)</td><td>Purchase Bills <b>+ landed import shipments</b></td><td>Real <code>.xlsx</code> in IRD's layout, 16 columns.</td></tr>
+    <tr><td class="k">Sales Return Register</td><td>Sales Returns</td><td>Screen + CSV. IRD's Excel layout not yet supplied.</td></tr>
+    <tr><td class="k">Purchase Return Register</td><td>Purchase Returns</td><td>Same.</td></tr>
+  </table></div>
+  <ul>
+    <li>All four read <code>bill_vat_register(p_bill_type, from, to)</code>: one row <b>per bill</b>. Item, qty and unit fill in only when the bill has a single line.</li>
+    <li>Imports come from <code>import_shipment_vat_register</code>; several PP numbers are joined with commas.</li>
+    <li>The buyer's or seller's PAN comes from the Party master.</li>
+    <li>In the exported file the date column is pure BS text and the tax-period line uses BS dates, because that is what IRD expects.</li>
+    <li>The sample layouts are in <code>doc/</code>: <code>1645950199_Sales_register.xlsx</code> and <code>1645950238_Purchase_Register.xlsx</code>. Keep them.</li>
+  </ul>
+
+  <h3 id="how-udf">User defined reports</h3>
+  <p>A report is a <b>row of data</b>, not code. Add a row and it appears on the Report List at once: no build, no deploy, no re-login.</p>
+<pre><code>insert into udf_reports (tenant_id, report_title, description, source_type, permission, report_source)
+values ('NDS', 'Bill Register', 'All bills between two dates', 'SQL', 'user',
+  'select b.bill_no, b.bill_date, p.party_name, b.total_amount
+     from v_bill_head b left join v_parties p on p.party_code = b.party_code
+    where b.bill_date between :from_date and :to_date');
+
+insert into udf_report_param (tenant_id, report_id, param_name, label, data_type, required, sort_order)
+values ('NDS', &lt;new id&gt;, 'from_date', 'From', 'date', true, 1),
+       ('NDS', &lt;new id&gt;, 'to_date',   'To',   'date', true, 2);</code></pre>
+  <div class="tbl"><table>
+    <tr><th>Rule</th><th>Detail</th></tr>
+    <tr><td class="k">Source types</td><td><code>SQL</code> = one read-only <code>SELECT</code>/<code>WITH</code>. <code>FUNCTION</code> = the name of a database function, for reports needing real logic.</td></tr>
+    <tr><td class="k">Only the <code>v_*</code> views</td><td><code>v_chart_of_accounts</code>, <code>v_account_types</code>, <code>v_parties</code>, <code>v_item_master</code>, <code>v_cost_centre</code>, <code>v_bill_head</code>, <code>v_bill_detail</code>, <code>v_tran_head</code>, <code>v_tran_detail</code>. Each already filters to the current tenant. Never name a raw table.</td></tr>
+    <tr><td class="k">Parameters</td><td>Write <code>:name</code> in the SQL (Delphi/FireDAC style). Types: text, date, number, boolean. Optional filter idiom: <code>(:party_code is null or party_code = :party_code)</code>.</td></tr>
+    <tr><td class="k">Permission</td><td>viewer / user / manager / admin, checked in the database.</td></tr>
+    <tr><td class="k">Limits</td><td>8-second timeout. No semicolons. No write keywords.</td></tr>
+  </table></div>
+  <p><b>Why it is safe:</b> the text check is only a first filter. The real wall is a locked-down database role, <code>udf_report_reader</code>, that can read the <code>v_*</code> views and nothing else. Report SQL runs through <code>udf_report_exec_sandboxed()</code>, a function owned by that role. A report that names <code>users</code> fails with "permission denied". Parameter values are inserted as quoted literals, so they cannot inject SQL.</p>
+  <p class="small">To expose a new table to reports: create a <code>v_</code> view with the same tenant filter and <code>security_barrier = true</code>, then grant <code>select</code> on it to <code>udf_report_reader</code>. There is no screen for authoring reports yet.</p>
+
+  <h3 id="how-csv">CSV import wizard</h3>
+  <p>One generic wizard (<code>lib/import-wizard.ts</code>) driven by a small config file per entity (<code>import-configs/</code>).</p>
+  <div class="flow"><span>Download template</span><i>→</i><span>Upload CSV</span><i>→</i><span>Preview: OK / Error per row</span><i>→</i><span>Import valid rows</span><i>→</i><span>Summary</span></div>
+  <div class="tbl"><table>
+    <tr><th>Config</th><th>Creates</th><th>Notes</th><th>Tested with real data</th></tr>
+    <tr><td class="k">chart-of-accounts</td><td>Accounts</td><td>Blank account number = auto. "Download Account Types" reference button.</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td class="k">parties</td><td>Parties</td><td>Checks party type and control account.</td><td><span class="pill warn">Build only</span></td></tr>
+    <tr><td class="k">opening-balance</td><td>Updates accounts</td><td>Only existing accounts. Creates nothing.</td><td><span class="pill warn">Build only</span></td></tr>
+    <tr><td class="k">items</td><td>Items</td><td>Checks sales/purchase accounts and item group.</td><td><span class="pill warn">Build only</span></td></tr>
+    <tr><td class="k">bills</td><td>Sales / Purchase Bills</td><td>Rows sharing an <code>import_ref</code> become one bill. Returns are not importable.</td><td><span class="pill warn">Build only</span></td></tr>
+  </table></div>
+  <ul>
+    <li><b>Preview before save</b> because masters cannot be deleted, only deactivated.</li>
+    <li>The importer never creates something a column refers to. It only checks that it exists.</li>
+    <li>Codes that look like numbers are exported as <code>="10201"</code> so Excel keeps them as text; the wizard strips that on upload.</li>
+  </ul>
+
+  <h3 id="how-wizard">Setup wizard</h3>
+  <p><b>Administration → Setup Wizard</b> (admin only, checked in the database). Seven steps: Company Setup → Account Types → Chart of Accounts → Item Groups (trading only) → Items → Cost Centres → Review &amp; Finish.</p>
+  <ul>
+    <li>Progress is saved in the database (<code>company_config.setup_progress</code>, <code>setup_completed_at</code>), so the admin can leave and resume. After Finish it can be reopened to add more.</li>
+    <li><b>Business Type</b> is fixed when the tenant is created and shows as a read-only badge. <b>Track stock</b> can be changed; it only sets the default for new items.</li>
+    <li><b>Generate Accounts</b> (step 3) calls <code>generate_coa_from_types</code>: one ledger account per posting-level Account Type, correctly numbered, carrying the party flag. Safe to run again; it skips types that already have an account.</li>
+    <li><b>Clear Sample Data</b> removes the sample item and parties that nothing references, and names any that are still in use.</li>
+    <li><b>Start Over</b> (only before Finish) removes what the wizard created that nothing has posted against.</li>
+  </ul>
+
+  <h3 id="how-dates">BS dates</h3>
+  <ul>
+    <li><code>lib/bs-calendar.ts</code> holds a table of BS years 1990–2099: the English date of Baisakh 1 and the days in each month. Conversion is pure arithmetic from that anchor, the same method as the Delphi <code>TSysDate</code> unit. No server call.</li>
+    <li>Use <code>isoToBs()</code> / <code>bsToIso()</code>, or <code>toBS()</code> from <code>ui-helpers.ts</code> for display.</li>
+    <li>The database stores the English (AD) date. Bills also store <code>bill_date_nep</code>. If it is missing, convert with <code>toBS()</code>; never fall back to the English date in a Nepali-date column.</li>
+    <li>The fiscal year runs Shrawan to Ashadh (mid-July to mid-July), coded like <code>2083/84</code>, with AD start and end dates in <code>fiscal_year</code>.</li>
+    <li>A pop-up BS calendar (<code>components/bs-picker.ts</code>) exists but no screen uses it yet.</li>
+  </ul>
+</section>
+
+<!-- ============================ 4 BUILD ============================ -->
+<section id="build">
+  <h2><span class="n">4</span>Run, build &amp; deploy</h2>
+  <p class="lead">Node.js and a Cloudflare login are all you need.</p>
+
+  <h3>Run locally</h3>
+<pre><code>cd D:\Projects\SiddhiGL
+npm install
+npm run dev          # http://localhost:5173</code></pre>
+  <p><code>.env.local</code> needs one line. It is a public address, not a secret:</p>
+<pre><code>VITE_WORKER_URL=https://siddhigl-proxy.surensiddhi-nep.workers.dev</code></pre>
+  <div class="callout amber"><b>Local runs use the live database.</b>There is no separate test database. Log in to a scratch tenant, never a customer's, when trying things out.</div>
+
+  <h3>Build and deploy the app</h3>
+<pre><code>npm run build                                          # tsc type-check, then vite build → dist/
+wrangler pages deploy dist --project-name=siddhigl-web</code></pre>
+  <ol>
+    <li>The build must finish with no TypeScript errors.</li>
+    <li>After deploying, test in an <b>incognito window</b>. The PWA caches the old files; a normal tab may show the previous version.</li>
+    <li>Log out and in to pick up menu changes.</li>
+  </ol>
+
+  <h3>Deploy the Worker (rare)</h3>
+<pre><code>cd worker
+wrangler deploy
+wrangler secret put SUPABASE_URL     # https://gxejyhandboeqyeswcba.supabase.co
+wrangler secret put SUPABASE_KEY     # the service_role key
+wrangler secret put ALLOW_ORIGIN     # https://siddhigl-web.pages.dev</code></pre>
+  <p class="small">CORS allows <code>ALLOW_ORIGIN</code>, any <code>*.siddhigl-web.pages.dev</code> preview, <code>gl.siddhi.cc</code>, and localhost ports 5173 and 4173.</p>
+
+  <h3>Change the database</h3>
+  <ol class="steps">
+    <li>Read the live definition first: <code>select pg_get_functiondef(oid) from pg_proc where proname = 'x';</code></li>
+    <li>Find every caller before you drop or change a function: search <code>src/</code> and other functions.</li>
+    <li>If parameters or returned columns change, <code>drop function x(old types);</code> then create.</li>
+    <li>Run one function block at a time in the SQL editor.</li>
+    <li>Check for leftovers: <code>select oid::regprocedure from pg_proc where proname = 'x';</code></li>
+    <li><code>notify pgrst, 'reload schema';</code></li>
+    <li>A new table needs: <code>tenant_id</code> in its <b>primary key</b>, row-level security on, and a policy (or a deliberate "functions only" note).</li>
+    <li>Database changes are live the moment they run. Screen changes are live only after a deploy. Keep the two compatible in between.</li>
+  </ol>
+
+  <h3>Where things are</h3>
+  <div class="tbl"><table>
+    <tr><th>Thing</th><th>Value</th></tr>
+    <tr><td class="k">Code folder</td><td><code>D:\Projects\SiddhiGL</code></td></tr>
+    <tr><td class="k">Git repo</td><td><code>github.com/surensiddhi/SiddhiGL</code> (private)</td></tr>
+    <tr><td class="k">Live app</td><td><code>https://siddhigl-web.pages.dev</code></td></tr>
+    <tr><td class="k">Worker</td><td><code>siddhigl-proxy</code> at <code>siddhigl-proxy.surensiddhi-nep.workers.dev</code></td></tr>
+    <tr><td class="k">Supabase project</td><td><code>gxejyhandboeqyeswcba</code>, region ap-southeast-1, shared with mGL Lite</td></tr>
+    <tr><td class="k">Custom domain</td><td><code>gl.siddhi.cc</code> (not yet connected)</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================ 5 DB ============================ -->
+<section id="db">
+  <h2><span class="n">5</span>Database reference</h2>
+  <p class="lead">Read from the live database on 2 Oct 2026: 35 tables, 207 functions (47 are <code>lite_</code>), 11 views.</p>
+
+  <h3 id="db-tables">Tables</h3>
+  <p class="small">RLS = row-level security. "On, no policy" means only <code>SECURITY DEFINER</code> functions can read the table, which is a safe default. "Off" should be fixed before go-live.</p>
+  <div class="tbl"><table>
+    <tr><th>Area</th><th>Table</th><th>Holds</th><th>RLS</th></tr>
+    <tr><td class="k" rowspan="6">Platform</td><td><code>tenants</code></td><td>One row per customer.</td><td><span class="pill bad">Off</span></td></tr>
+    <tr><td><code>tenant_modules</code></td><td>Which modules a tenant may use, and until when.</td><td><span class="pill bad">Off</span></td></tr>
+    <tr><td><code>users</code></td><td>Logins: bcrypt hash, role, department, must-change flag.</td><td><span class="pill grey">On, no policy</span></td></tr>
+    <tr><td><code>roles</code>, <code>menus</code>, <code>tran_type</code></td><td>Global lists (no tenant).</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>audit_log</code></td><td>Every insert, update, delete with old and new values.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>departments</code></td><td>Department list for users.</td><td><span class="pill bad">Off</span></td></tr>
+    <tr><td class="k" rowspan="7">Setup</td><td><code>company_config</code></td><td>Company details, business type, VAT, credit days, aging buckets, lock date, FX account, wizard progress.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>fiscal_year</code></td><td>FY code, dates, and the last number used per document type.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>account_types</code></td><td>Account type tree; class, posting level, party flag, group tag.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>chart_of_accounts</code></td><td>Ledger accounts; opening balance, party flag, <code>purpose[]</code>.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>account_purpose</code></td><td>Purpose tag list.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>party_types</code>, <code>parties</code></td><td>D/C types; customers and suppliers.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>cost_centre</code>, <code>branches</code></td><td>Line-level tags.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td class="k" rowspan="2">Ledger</td><td><code>tran_head</code></td><td>Voucher header: number, date, type, status.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>tran_detail</code></td><td>Dr/Cr lines: account, party, cost centre.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td class="k" rowspan="2">Bills</td><td><code>bill_head</code></td><td>SB/PB/SR/PR header; links to its voucher.</td><td><span class="pill grey">On, no policy</span></td></tr>
+    <tr><td><code>bill_detail</code></td><td>Bill lines; item, account, batch, expiry.</td><td><span class="pill grey">On, no policy</span></td></tr>
+    <tr><td class="k" rowspan="4">Inventory</td><td><code>item_master</code></td><td>Items; tracking mode, group, accounts.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>item_group</code></td><td>Item categories.</td><td><span class="pill grey">On, no policy</span></td></tr>
+    <tr><td><code>item_trans</code></td><td>Stock ledger.</td><td><span class="pill grey">On, no policy</span></td></tr>
+    <tr><td><code>stock_adjustment</code></td><td>Lost / damaged entries.</td><td><span class="pill grey">On, no policy</span></td></tr>
+    <tr><td class="k" rowspan="2">Import</td><td><code>import_shipment</code></td><td>LC, shipment, settlement header.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td><code>import_shipment_line</code>, <code>_pp_line</code>, <code>_freight_line</code></td><td>Items; customs declarations; freight charges.</td><td><span class="pill ok">On + policy</span></td></tr>
+    <tr><td class="k">Reports</td><td><code>udf_reports</code>, <code>udf_report_param</code></td><td>User defined report catalogue and filters.</td><td><span class="pill grey">On, no policy</span></td></tr>
+    <tr><td class="k">Other</td><td><code>bs_calendar</code>, <code>profit_methods</code>, <code>category_profit</code>, <code>backlog</code></td><td>Reference and legacy tables.</td><td><span class="pill bad">Off</span></td></tr>
+  </table></div>
+
+  <details><summary>Column lists for the main transaction tables</summary>
+<pre><code>item_master (tenant_id, item_code) PK
+  item_name, unit, sales_account_no, purchase_account_no, default_rate, taxable, active,
+  tracking_mode ('NONE'|'QTY' default 'QTY'), item_group_code, is_sample
+
+item_group (tenant_id, code) PK — name, parent_code, active
+
+item_trans (id) PK
+  tenant_id, item_code, trans_date,
+  trans_type ('SB'|'PB'|'SR'|'PR'|'ADJ_LOSS'|'ADJ_DAMAGE'|'OPEN'|'IMP'), ref_type, ref_id,
+  qty_in, qty_out, rate, value, batch_no, expiry_date, remarks, created_by, created_at
+
+stock_adjustment (id) PK, unique(tenant_id, adj_no)
+  adj_date, item_code, qty, rate, value, reason ('LOST'|'DAMAGED'),
+  expense_account_no, inventory_account_no, remarks, status, tran_head_id
+
+bill_head (id) PK, unique(tenant_id, bill_type, bill_no)
+  bill_type ('SB'|'PB'|'SR'|'PR'), bill_no, bill_date, bill_date_nep, fy, party_type, party_code,
+  payment_mode, bank_account_no, due_date, taxable_amount, vat_amount, total_amount,
+  narration, footer_note, status, tran_head_id, created_by, created_at, voided_at, voided_by
+
+bill_detail (id) PK
+  head_id, line_no, item_code, description, qty, rate, amount, taxable,
+  account_no, cost_centre_code, tenant_id, batch_no, expiry_date
+
+import_shipment (id) PK, unique(tenant_id, shipment_no)
+  status ('draft'|'landed'|'voided'), fy,
+  lc_no, lc_date, issuing_bank, supplier_name, supplier_country, currency,
+  lc_amount_fc, fx_rate_booked, incoterm, goods_description, lc_expiry_date,
+  lc_type, lc_status (default 'ISSUED'), usance_days, usance_maturity_date, confirming_bank,
+  bl_no, awb_no, shipment_date, port_of_loading, port_of_discharge, vessel_flight, package_count,
+  forwarder_name (unused), customs_bank_account_no,
+  bank_account_no, fx_rate_settled, fx_gain_loss (+ = loss, − = gain),
+  narration, tran_head_id, created_by, created_at, landed_at, landed_by, voided_at, voided_by
+
+import_shipment_line (id) PK
+  head_id, line_no, item_code, description, qty, invoice_rate_fc, invoice_amount_fc,
+  invoice_amount_npr, allocated_freight, allocated_duty, landed_rate, landed_amount,
+  batch_no, expiry_date
+
+import_shipment_pp_line (id) PK
+  head_id, line_no, pp_no, pp_date, customs_office, assessable_value_npr,
+  customs_duty_pct, customs_duty_amount, import_vat_amount
+
+import_shipment_freight_line (id) PK
+  head_id, line_no, description, account_no (needed when capitalize = false), amount,
+  invoice_no, invoice_date, capitalize (default true),
+  payment_mode ('PARTY'|'CASH_BANK'), party_type, party_code, cash_bank_account_no
+
+udf_reports (tenant_id, report_id) PK
+  report_title, report_source, source_type ('SQL'|'FUNCTION'),
+  permission ('viewer'|'user'|'manager'|'admin'), description, active
+
+udf_report_param (tenant_id, report_id, param_name) PK
+  label, data_type ('text'|'date'|'number'|'boolean'), required, default_value, sort_order
+
+departments (tenant_id, code) PK — name, active
+users additions: department_code      parties additions: due_days, account_officer, is_sample
+account_types additions: requires_party, party_type
+chart_of_accounts additions: purpose text[]
+company_config additions: vat_pct, vat_payable_account_no, vat_receivable_account_no,
+  default_sales_due_days, default_purchase_due_days, fx_gain_loss_account_no,
+  track_stock, setup_progress, setup_completed_at
+fiscal_year counters: last_bill_no, last_pur_no, last_sr_no, last_pr_no, last_imp_no</code></pre>
+  </details>
+
+  <h3 id="db-fn">Function signatures</h3>
+  <p class="small"><code>?</code> marks an optional parameter. Always confirm against the live definition before coding.</p>
+  <details open><summary>Login, users, permissions</summary>
+<pre><code>login_verify(p_tenant_id, p_username, p_password) → session row
+change_password(p_tenant_id, p_username, p_old_password, p_new_password) → boolean
+users_list(p_tenant, p_caller)
+user_create(p_tenant, p_caller, p_username, p_full_name, p_email, p_role, p_temp_password, p_department_code?)
+user_update(p_tenant, p_caller, p_username, p_full_name, p_email, p_role, p_department_code?)
+user_set_active(p_tenant, p_caller, p_username, p_active)
+user_reset_password(p_tenant, p_caller, p_username, p_temp_password)
+user_has_rank(p_tenant, p_username, p_min_role)   -- 3-arg, preferred
+user_has_rank(p_username, p_min_role)             -- 2-arg, reads app.tenant_id; ~15 functions depend on it
+role_rank(p_role) → admin 4, manager 3, user 2, viewer 1, else 0
+menu_list(p_tenant, p_caller) → {code, parent_code, menu_item, node_type, form_name, sort_order, min_role, icon}
+dashboard_summary(p_tenant, p_caller) → {card_key, card_label, card_value, value_type, card_hint}
+get_audit_log(p_tenant, p_caller, p_from?, p_to?, p_user?, p_table?, p_action?, p_limit?,
+              p_all_tenants? = false, p_filter_tenant?)</code></pre>
+  </details>
+  <details><summary>Masters and settings</summary>
+<pre><code>list_account_types(...) / save_account_type(..., p_requires_party?, p_party_type?, p_orig_type?) /
+  delete_account_type / next_type_code
+list_accounts / delete_account / next_account_no
+save_account(p_tenant, p_caller, p_account_no, p_name, p_acc_type, p_requires_party, p_party_type,
+             p_open_balance, p_open_date, p_active, p_ask_description, p_orig_account_no?, p_purpose text[]?)
+generate_coa_from_types(p_tenant, p_caller) → {created_count, skipped_count, message}   -- admin
+list_parties(p_tenant, p_caller, p_party_type?, p_status?, p_term?)
+save_party(p_tenant, p_caller, p_party_type, p_party_code, p_party_name, p_control_account_no,
+           p_address?, p_mobile?, p_email?, p_tax_number?, p_tax_type?, p_active?,
+           p_due_days?, p_credit_limit?, p_orig_code?, p_account_officer?)
+cc_list(p_include_inactive, p_tenant, p_caller) / cc_save / cc_set_active
+dept_list / dept_save / dept_set_active          -- manager+
+ap_list / ap_save / ap_set_active                -- account purposes
+item_group_list / item_group_save / item_group_set_active   -- manager+
+item_list / item_save(..., p_tracking_mode? = 'QTY', p_item_group_code?, p_orig_code?) / item_set_active
+get_company_config(p_tenant, p_caller)
+save_company_config(p_tenant, p_caller, p_company_name, p_address, p_pan_no, p_phone, p_email,
+   p_fiscal_year_start, p_business_type, p_age_b1..p_age_b4?, p_lock_date?, p_vat_pct?,
+   p_vat_payable_account_no?, p_vat_receivable_account_no?, p_default_sales_due_days?,
+   p_default_purchase_due_days?, p_fx_gain_loss_account_no?, p_track_stock?)
+trading_setup_status(p_tenant, p_caller) / setup_trading_accounts(p_tenant, p_caller)
+setup_wizard_progress_save(p_tenant, p_caller, p_progress) / setup_wizard_finish / setup_wizard_reset
+clear_sample_data(p_tenant, p_caller) → {removed_parties, removed_items, message}
+
+Lookups (value, label): lk_accounts(p_tenant, p_caller, p_term?, p_purpose text[]?),
+  lk_control_accounts, lk_account_types, lk_party_types, lk_cost_centres, lk_departments,
+  lk_account_purposes, lk_users, lk_tran_types, lk_parties, lk_parties_by_account(p_tenant, p_caller, p_control, p_term),
+  lk_items → also default_rate, taxable, sales/purchase account, tracking_mode</code></pre>
+  </details>
+  <details><summary>Vouchers, bills, stock</summary>
+<pre><code>save_voucher(payload jsonb) → {id, voucher_no}
+get_voucher / get_posted_voucher(p_tenant, p_caller, p_head_id)
+lk_voucher_list(p_tenant, p_caller, p_status?) → {id, voucher_no, voucher_date, tran_type, description, status}
+lk_posted_list(p_tenant, p_caller)
+approve_voucher(p_head_id, p_tenant, p_caller) / unapprove_voucher(...)
+post_voucher(p_head_id, p_tenant, p_posted_by) / post_many(p_ids bigint[], p_tenant, p_posted_by)
+
+bill_save(payload jsonb) → {id, bill_no}
+  payload: tenant, caller, bill_type, bill_date, bill_date_nep, party_type?, party_code?,
+           payment_mode, bank_account_no?, due_date?, narration?, footer_note?,
+           lines: [{item_code?, description, qty, rate, amount, taxable, account_no,
+                    cost_centre_code?, batch_no?, expiry_date?}]
+bill_list(p_tenant, p_caller, p_bill_type, p_from?, p_to?, p_status?)
+bill_get(p_tenant, p_caller, p_id) / bill_lines_get(p_tenant, p_caller, p_head_id)
+bill_void(p_head_id, p_tenant, p_caller)                      -- manager+
+bill_vat_register(p_tenant, p_caller, p_bill_type, p_from?, p_to?)
+  → {bill_id, bill_date, bill_date_nep, bill_no, party_name, party_pan, item_desc, qty, unit,
+     total_amount, exempt_amount, taxable_amount, vat_amount}
+
+adj_save(payload jsonb) → {id, adj_no}                         -- manager+
+  payload: tenant, caller, item_code, qty, rate, reason, expense_account_no,
+           inventory_account_no, remarks?, adj_date?
+adj_list(p_tenant, p_caller, p_from?, p_to?)
+item_stock_balance(p_tenant, p_caller, p_term?)
+item_expiry_report(p_tenant, p_caller, p_days_ahead? = 30)</code></pre>
+  </details>
+  <details><summary>Import goods</summary>
+<pre><code>import_shipment_save(p_tenant, p_caller, p_id?,
+  p_lc_no?, p_lc_date?, p_issuing_bank?, p_supplier_name?, p_supplier_country?,
+  p_currency, p_lc_amount_fc?, p_fx_rate_booked, p_incoterm?, p_goods_description?,
+  p_lc_expiry_date?, p_lc_type?, p_lc_status? = 'ISSUED', p_usance_days?,
+  p_usance_maturity_date?, p_confirming_bank?,
+  p_bl_no?, p_awb_no?, p_shipment_date?, p_port_of_loading?, p_port_of_discharge?,
+  p_vessel_flight?, p_package_count?, p_forwarder_name?,
+  p_customs_bank_account_no?, p_bank_account_no?, p_narration?,
+  p_lines jsonb, p_pp_lines jsonb, p_freight_lines jsonb) → {id, shipment_no}     -- draft only
+  -- each freight line needs payment_mode 'PARTY' (+ party_type, party_code)
+  --   or 'CASH_BANK' (+ cash_bank_account_no)
+import_shipment_list(p_tenant, p_caller, p_from?, p_to?, p_status?)
+import_shipment_get(p_tenant, p_caller, p_id)
+import_shipment_lines_get / _pp_lines_get / _freight_lines_get(p_tenant, p_caller, p_head_id)
+import_shipment_delete(p_tenant, p_caller, p_id)                                  -- draft only
+import_landing_preview(p_tenant, p_caller, p_id, p_fx_rate_settled)
+  → {line_no, account_no, account_name, party_name, description, debit, credit}
+import_landing_post(p_tenant, p_caller, p_id, p_fx_rate_settled) → {tran_head_id, voucher_no}
+import_shipment_vat_register(p_tenant, p_caller, p_from?, p_to?)                  -- landed only</code></pre>
+  </details>
+  <details><summary>Reports</summary>
+<pre><code>get_trial_balance(p_tenant, p_caller, p_from_date, p_to_date, p_branch, p_status)
+get_ledger(p_tenant, p_caller, p_mode, p_from, p_to, p_account_no, p_party_type, p_party_code, p_status)
+get_day_book(p_tenant, p_caller, p_from, p_to, p_status, p_tran_type)
+get_balance_sheet(p_tenant, p_caller, p_as_of, p_fy_start?, p_status)
+get_profit_loss(p_tenant, p_caller, p_from, p_to, p_status, p_branch?, p_business_type?)
+get_aging(p_tenant, p_caller, p_as_of, p_mode, p_status)
+udf_report_list(p_tenant, p_caller) → {report_id, report_title, description}
+udf_report_params(p_tenant, p_caller, p_report_id) → {param_name, label, data_type, required, default_value}
+udf_report_run(p_tenant, p_caller, p_report_id, p_params jsonb = '{}') → setof jsonb
+udf_report_exec_sandboxed(p_sql) → setof jsonb     -- internal, owned by udf_report_reader</code></pre>
+  </details>
+  <details><summary>Support-only (SQL editor)</summary>
+<pre><code>create_tenant_with_users(p_tenant_id, p_tenant_name, p_fy_code, p_fy_start, p_fy_end,
+  p_admin_password, p_business_type = 'trading', p_admin_name?, p_admin_username = 'admin',
+  p_seed_accounts = true, p_seed_from_tenant?, p_contact_email?, p_created_by = 'support',
+  p_track_stock = true)                              -- a PROCEDURE: use CALL
+admin_delete_tenant(p_tenant, p_caller, p_target)    -- a 1-arg (p_tenant) overload also exists; read before use</code></pre>
+  </details>
+
+  <h3 id="db-menu">Menu rows (live)</h3>
+  <div class="tbl"><table>
+    <tr><th>Group (code, order)</th><th>Items (code · form_name · min role)</th></tr>
+    <tr><td class="k">Accounting Setup (1, 10)</td><td>Account Type (11 · vAccountTypes) · Accounts (12 · vAccounts) · Cost Centre (13 · vCostCentre) · Department (16 · vDepartments) · Account Purposes (17 · vAccountPurposes)</td></tr>
+    <tr><td class="k">Parties (8, 15)</td><td>Parties (14 · vParties)</td></tr>
+    <tr><td class="k">Vouchers (2, 20)</td><td>Posted Vouchers (22 · vPosted) · Voucher List (23 · vList) · Journal Voucher (24 · vForm) · Payment Voucher (25 · vPVForm) · Receipt Voucher (26 · vRVForm)</td></tr>
+    <tr><td class="k">Sales (5, 22)</td><td>New Sale Bill (51 · vSaleForm · user) · Sale Bill List (52 · vSaleList) · New Sales Return (53 · vSalesReturnForm · user) · Sales Return List (54 · vSalesReturnList)</td></tr>
+    <tr><td class="k">Purchase (6, 24)</td><td>New Purchase Bill (61 · vPurForm · user) · Purchase Bill List (62 · vPurList) · New Purchase Return (63 · vPurchaseReturnForm · user) · Purchase Return List (64 · vPurchaseReturnList)</td></tr>
+    <tr><td class="k">Inventory (7, 26)</td><td>Item Group (71 · vItemGroup · manager) · Item Master (15 · vItems) · Stock Adjustment (72 · vStockAdj · manager) · Stock Balance (73 · rptStockBal) · Near-Expiry Report (74 · rptExpiry)</td></tr>
+    <tr><td class="k">Import Goods (9, 27)</td><td>New Import Shipment (91 · vImportForm · user) · Import Shipment List (92 · vImportList)</td></tr>
+    <tr><td class="k">Reports (3, 30)</td><td>Trial Balance (31) · General Ledger (32) · Day Book (33) · Balance Sheet (34) · Profit &amp; Loss (35) · Aging Report (36)</td></tr>
+    <tr><td class="k">User Defined Reports (10, 35)</td><td>Report List (101 · vUdfReportList)</td></tr>
+    <tr><td class="k">VAT / IRD Reports (20, 36)</td><td>Bikri Khata (201) · Kharid Khata (202) · Sales Return Register (203) · Purchase Return Register (204)</td></tr>
+    <tr><td class="k">Administration (4, 40, admin)</td><td>Users &amp; Roles (41 · vUsers) · Settings (42 · frmConfig) · Setup Wizard (44 · vSetupWizard) · Audit Log (43 · rptAudit)</td></tr>
+  </table></div>
+  <p class="small">No row has a <code>module_id</code> today, so every tenant sees every module. Codes in use: 1–9, 10–17, 20, 22–26, 31–36, 41–44, 51–54, 61–64, 71–74, 91–92, 101, 201–204.</p>
+</section>
+
+<!-- ============================ 6 OPS ============================ -->
+<section id="ops">
+  <h2><span class="n">6</span>Support: onboard a new customer</h2>
+  <p class="lead">Step 1 is done in the SiddhiGL Admin console; everything after is in the app.</p>
+  <div class="callout amber"><b>Support staff: do not use the SQL below.</b>Follow <a href="2-register-new-customer.html">2. Registering a new customer</a> and the other documents in the <a href="index.html">index</a>. The SQL script in Step 1 is kept only as a developer fallback from the SQL editor. Its template option (<code>p_seed_from_tenant</code>) has not been re-tested since party types became tenant-scoped; the console does not use this procedure.</div>
+
+  <h3 id="ops-create">Step 1 — Create the tenant (developer fallback: SQL editor)</h3>
+  <p>Normally use the Admin console. For the fallback, open the Supabase project → SQL Editor and decide these first:</p>
+  <ul>
+    <li><b>Tenant code</b>: short, uppercase, no spaces (<code>ABC</code>, <code>RUPA</code>). It is permanent.</li>
+    <li><b>Profile</b>: Service · Trading with stock tracking · Trading without stock tracking.</li>
+    <li>Company name, the admin's real name, a contact email.</li>
+    <li>The BS fiscal year code and its AD start and end dates. Copy them from an existing tenant's <code>fiscal_year</code> row if unsure.</li>
+  </ul>
+  <p>Edit only the values after <code>:=</code>, then run the whole block:</p>
+<pre><code>DO $$
+DECLARE
+  v_tenant_id      text := 'ABC';                    -- short internal code
+  v_tenant_name    text := 'ABC Traders Pvt. Ltd.';
+  v_business_type  text := 'trading';                -- 'trading' or 'service'
+  v_track_stock    boolean := true;                  -- trading only
+  v_fy_code        text := '2083/84';
+  v_fy_start       date := '2026-07-17';
+  v_fy_end         date := '2027-07-16';
+  v_contact_email  text := 'owner@example.com';
+  v_admin_name     text := 'Ram Shrestha';
+  v_admin_password text := 'Temp@Admin123';          -- temporary; they must change it
+BEGIN
+  CALL create_tenant_with_users(
+    p_tenant_id      =&gt; v_tenant_id,
+    p_tenant_name    =&gt; v_tenant_name,
+    p_business_type  =&gt; v_business_type,
+    p_track_stock    =&gt; v_track_stock,
+    p_fy_code        =&gt; v_fy_code,
+    p_fy_start       =&gt; v_fy_start,
+    p_fy_end         =&gt; v_fy_end,
+    p_admin_password =&gt; v_admin_password,
+    p_admin_name     =&gt; v_admin_name,
+    p_contact_email  =&gt; v_contact_email
+    -- , p_seed_from_tenant =&gt; 'TPL-TRADING'   -- copy a template's Account Types (fastest)
+    -- , p_admin_username   =&gt; 'admin'
+    -- , p_seed_accounts    =&gt; false           -- start completely empty
+  );
+END $$;</code></pre>
+  <div class="tbl"><table>
+    <tr><th>Seeding choice</th><th>What the tenant starts with</th><th>Use when</th></tr>
+    <tr><td class="k">Template tenant<br><code>p_seed_from_tenant</code></td><td>The template's full Account Type tree with party flags. No accounts, items or parties.</td><td>A template fits the business. <b>Default choice.</b> Then click Generate Accounts in the wizard.</td></tr>
+    <tr><td class="k">Built-in Trading</td><td>27 account types, 14 ready ledger accounts, a sample item, a sample customer and supplier, item group <code>GEN</code> if tracking stock.</td><td>No template fits; you want it clickable at once.</td></tr>
+    <tr><td class="k">Built-in Service</td><td>24 account types, 12 ready ledger accounts, sample item and parties. No purchase side.</td><td>Service business, no template.</td></tr>
+  </table></div>
+  <ul>
+    <li>The script creates the tenant, company settings row, fiscal year, the seed data, and <b>one admin login</b> that must change its password on first use.</li>
+    <li>If the code is taken it stops with "Tenant already exists" and changes nothing.</li>
+    <li>The <b>Messages</b> panel prints the username and temporary password. Send them to the customer with the login address.</li>
+    <li>Sample records are named "… (edit me)". Rename them; their codes are permanent.</li>
+  </ul>
+  <div class="callout"><b>Template tenants (<code>TPL-*</code>)</b>Clean, permanent reference tenants that exist only to be copied from. <code>TPL-TRADING</code> holds 55 account types (37 posting-level, 2 party-linked). Never log in to one, never test in one, never post in one. Templates carry Account Types only; items, parties and cost centres are specific to each business.</div>
+
+  <h3 id="ops-wizard">Steps 2–6 — Setup in the app</h3>
+  <ol class="steps">
+    <li><b>Customer logs in</b> with Tenant ID, username and the temporary password, and sets a real password. With built-in seeding they can post a practice bill or voucher straight away.</li>
+    <li><b>Administration → Setup Wizard.</b>
+      <ul>
+        <li><b>Company Setup</b>: name, address, phone, email, PAN/VAT number, fiscal year start, VAT %, default credit days for sales and purchase, track-stock. Leave Lock Date blank.</li>
+        <li><b>Account Types</b>: review, remove what does not apply, add what is missing. Tick <b>Party account</b> (Debtor or Creditor) on any type that needs per-customer or per-supplier balances.</li>
+        <li><b>Chart of Accounts</b>: click <b>Generate Accounts</b>, then rename placeholders to real names (for example "Nabil Bank – Current A/C"). Add extra accounts such as a second bank.</li>
+        <li><b>Item Groups</b> (trading), <b>Items</b>, <b>Cost Centres</b>: optional. Long item lists go in by CSV import.</li>
+        <li><b>Review &amp; Finish</b>: check the counts. Finish when ready.</li>
+      </ul></li>
+    <li><b>Link VAT accounts</b>: Administration → Settings → Tax (VAT). Pick VAT Payable and VAT Receivable. Without this, bills cannot calculate VAT. For importers also set the FX Gain/Loss account.</li>
+    <li><b>Real data</b>: Parties with credit days and PAN; the full item list; opening balances on accounts; opening stock per item.</li>
+    <li><b>Clear practice data</b>: void practice transactions, then Setup Wizard → Review &amp; Finish → <b>Clear Sample Data</b> until it says "No sample data left".</li>
+    <li><b>Users</b>: add the team (below).</li>
+  </ol>
+  <div class="callout"><b>A party you both buy from and sell to</b>Create it twice with the same code and name: once as Debtor, once as Creditor. Sales bills use the Debtor record, purchase bills the Creditor record. To net them off, pass a Journal Voucher: Dr Sundry Creditors (party, C), Cr Sundry Debtors (party, D).</div>
+  <div class="callout amber"><b>"Setup Trading Accounts" has no button yet.</b>Older guides tell you to run it from Settings. The database functions exist and are tenant-safe, but no screen calls them. With a template or the built-in Trading seed plus Generate Accounts you normally do not need it. If you do, a developer runs <code>select * from setup_trading_accounts('ABC','admin');</code></div>
+
+  <h4>Go-live checklist</h4>
+  <ul>
+    <li>Trial Balance: debit = credit.</li>
+    <li>Clear Sample Data reports nothing left.</li>
+    <li>One test Sales Bill and one Purchase Bill against real parties and items: VAT correct, due date correct, PAN shows on the print.</li>
+    <li>Void the test bills.</li>
+    <li>Every team member has a login with the right role.</li>
+  </ul>
+
+  <h3 id="ops-users">Users &amp; roles</h3>
+  <ol>
+    <li>Log in as admin → <b>Administration → Users &amp; Roles → Add User</b>.</li>
+    <li>Enter username, full name, email, role, department (optional), temporary password.</li>
+    <li>Give the user the username and temporary password. They must change it at first login.</li>
+  </ol>
+  <ul>
+    <li><b>Reset Password</b>: sets a new temporary password and forces a change.</li>
+    <li><b>Activate / Deactivate</b>: switches a login off without deleting it. Never delete a user; the audit trail needs them.</li>
+    <li>Access is by the four role levels only. Department-based menu access is planned, not built.</li>
+  </ul>
+
+  <h3 id="ops-clean">Reset &amp; cleanup scripts</h3>
+  <p>These replace the two <code>.sql</code> files in <code>Claude outputs/</code>. Replace <code>'XXX'</code> with the tenant code. Run inside a transaction, read the counts, then commit.</p>
+  <details><summary>A. Wipe transactions and test masters, keep the chart of accounts</summary>
+<pre><code>begin;
+delete from bill_detail      where tenant_id = 'XXX';
+delete from bill_head        where tenant_id = 'XXX';
+delete from item_trans       where tenant_id = 'XXX';
+delete from stock_adjustment where tenant_id = 'XXX';
+delete from tran_detail      where tenant_id = 'XXX';
+delete from tran_head        where tenant_id = 'XXX';
+delete from item_master      where tenant_id = 'XXX';
+delete from item_group where tenant_id = 'XXX' and parent_code is not null;
+delete from item_group where tenant_id = 'XXX' and parent_code is null;
+delete from parties          where tenant_id = 'XXX';
+
+select 'tran_head' t, count(*) from tran_head where tenant_id = 'XXX'
+union all select 'bill_head',   count(*) from bill_head   where tenant_id = 'XXX'
+union all select 'item_master', count(*) from item_master where tenant_id = 'XXX'
+union all select 'parties',     count(*) from parties     where tenant_id = 'XXX';
+commit;   -- or rollback;</code></pre>
+  <p class="small">Keeps: account types, chart of accounts, company settings, fiscal year, cost centres, users, audit log.</p>
+  </details>
+  <details><summary>B. Wipe everything except login and account types</summary>
+<pre><code>begin;
+-- run block A's deletes first, then:
+update company_config
+   set vat_payable_account_no = null, vat_receivable_account_no = null
+ where tenant_id = 'XXX';
+delete from chart_of_accounts where tenant_id = 'XXX';
+delete from cost_centre       where tenant_id = 'XXX';
+delete from branches          where tenant_id = 'XXX';
+delete from category_profit   where tenant_id = 'XXX';
+delete from audit_log         where tenant_id = 'XXX';   -- last
+commit;</code></pre>
+  <p class="small">Keeps: tenants, users, company settings, fiscal year, account types, party types. Re-select the VAT accounts in Settings afterwards.</p>
+  </details>
+  <div class="callout amber"><b>These scripts are older than the newest tables.</b>Before running either, add deletes for <code>import_shipment_freight_line</code>, <code>import_shipment_pp_line</code>, <code>import_shipment_line</code>, <code>import_shipment</code> (in that order, before <code>tran_head</code>), and for block B also <code>udf_report_param</code>, <code>udf_reports</code>, <code>account_purpose</code>, <code>departments</code>. Also reset the counters in <code>fiscal_year</code> (<code>last_bill_no</code> and friends) or numbering continues from the old values.</div>
+  <ul>
+    <li><b>Order matters</b>: children before parents.</li>
+    <li><b>Audit log last.</b> Deleting from other tables writes new audit rows. Clear it last, or twice, and count again.</li>
+    <li><b>Deleting a whole tenant</b>: after everything above, also users → company_config → fiscal_year → account_types → party_types → tenant_modules → tenants. An <code>admin_delete_tenant</code> function exists; read its definition before trusting it.</li>
+  </ul>
+
+  <h3>Tenants today (2 Oct 2026)</h3>
+  <div class="tbl"><table>
+    <tr><th>Code</th><th>Name</th><th>Type</th><th>Wizard</th><th>Vouchers</th><th>Bills</th><th>Shipments</th><th>Users</th></tr>
+    <tr><td class="k">NDS</td><td>Nepal Data Systems Pvt Ltd.</td><td>service</td><td>Not finished</td><td class="num">0</td><td class="num">0</td><td class="num">1</td><td class="num">5</td></tr>
+    <tr><td class="k">MOS</td><td>Mercantile Office Systems Pvt. Ltd.</td><td>trading</td><td>Finished</td><td class="num">0</td><td class="num">0</td><td class="num">2</td><td class="num">9</td></tr>
+    <tr><td class="k">101</td><td>Wholesale Traders</td><td>service</td><td>Not finished</td><td class="num">8</td><td class="num">0</td><td class="num">0</td><td class="num">7</td></tr>
+    <tr><td class="k">TPL-TRADING</td><td>TEMPLATE — Trading (do not use)</td><td>trading</td><td>n/a</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">1</td></tr>
+  </table></div>
+  <p class="small">No tenant has a posted sales or purchase bill yet. Tenant <code>101</code> is named "Wholesale Traders" but is set as <i>service</i>; check that.</p>
+</section>
+
+<!-- ============================ 7 LC USER GUIDE ============================ -->
+<section id="lc">
+  <h2><span class="n">7</span>User guide: Import LC module</h2>
+  <p class="lead">For anyone entering import shipments. No accounting background needed. Fill in what the bank, shipping and customs papers say; the system does the sums and the accounting entry.</p>
+
+  <h3>What it is for</h3>
+  <p>When your company buys goods from abroad, the purchase usually goes through a bank using a Letter of Credit. The goods travel, pass customs, and reach your warehouse. This screen records the whole journey in one place and works out the true cost of each item.</p>
+
+  <h3>Words you need to know</h3>
+  <div class="tbl"><table>
+    <tr><th>Word</th><th>Meaning</th></tr>
+    <tr><td class="k">LC (Letter of Credit)</td><td>A bank's promise that the foreign supplier will be paid once shipping papers are presented.</td></tr>
+    <tr><td class="k">FC</td><td>Foreign currency: the currency on the supplier's invoice (USD, CNY …).</td></tr>
+    <tr><td class="k">NPR</td><td>Nepali Rupees. Your accounts are kept in NPR.</td></tr>
+    <tr><td class="k">Booked FX rate</td><td>The exchange rate you expect, noted when the LC is opened.</td></tr>
+    <tr><td class="k">Settled FX rate</td><td>The rate the bank actually charged when it paid. Usually a little different.</td></tr>
+    <tr><td class="k np">प्रज्ञापन पत्र Pragyapan Patra (PP)</td><td>The customs declaration form in Nepal.</td></tr>
+    <tr><td class="k">Landed cost</td><td>What an item really costs once it is in your warehouse: supplier price + its share of duty and freight.</td></tr>
+    <tr><td class="k">Capitalize</td><td>Add a charge into the cost of the goods, instead of booking it as a separate expense.</td></tr>
+    <tr><td class="k">Draft</td><td>Still editable. Nothing is in the accounts yet.</td></tr>
+    <tr><td class="k">Land &amp; Post</td><td>The final button. It locks the shipment and creates the accounting entry.</td></tr>
+  </table></div>
+
+  <h3>The order to fill it in</h3>
+  <p>You do not fill everything at once. Come back as papers arrive, and click <b>Save Draft</b> as often as you like.</p>
+  <ol class="steps">
+    <li><b>LC opened at the bank</b> → fill "Letter of Credit". Save Draft.</li>
+    <li><b>Goods ship</b> → fill "Shipment".</li>
+    <li><b>Freight bills arrive</b> → add lines under "Freight Forwarding".</li>
+    <li><b>Customs clears the goods</b> → add lines under "Customs / Pragyapan Patra".</li>
+    <li><b>List the items</b> under "Lines".</li>
+    <li><b>Every number is final</b> → fill "Settlement", click <b>Land &amp; Post</b>, check the preview, confirm.</li>
+  </ol>
+
+  <h3>Section 1 — Letter of Credit</h3>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Meaning</th><th>Example</th><th>Required</th></tr>
+    <tr><td class="k">LC Type</td><td>The kind of LC, as the bank paper says.</td><td>Site, Usance, Revolving, Confirmed, Transferable, Back to Back, Advance Payment, TT</td><td>No</td></tr>
+    <tr><td class="k">LC Status</td><td>Where the LC stands in real life. You change it by hand. It does not lock anything.</td><td>Issued → Shipped → Received → Settled → Closed</td><td>Starts at Issued</td></tr>
+    <tr><td class="k">LC No</td><td>Number printed on the LC.</td><td>ILC-2026-00451</td><td>No</td></tr>
+    <tr><td class="k">LC Date</td><td>Date the bank opened it.</td><td>2026-08-15</td><td>No</td></tr>
+    <tr><td class="k">Issuing Bank</td><td>The bank in Nepal that opened the LC.</td><td>Nepal Investment Bank</td><td>No</td></tr>
+    <tr><td class="k">Confirming Bank</td><td>Shown only for type Confirmed. A second bank that also guarantees payment.</td><td>HSBC Hong Kong</td><td>No</td></tr>
+    <tr><td class="k">Supplier Name / Country</td><td>Who you buy from, and where they ship from.</td><td>Acer Inc. / Taiwan</td><td>No</td></tr>
+    <tr><td class="k">Incoterm</td><td>Trade-term code on the invoice: who pays shipping and insurance up to which point.</td><td>CIF, FOB, CFR</td><td>No</td></tr>
+    <tr><td class="k">Currency</td><td>Currency of the supplier's invoice.</td><td>USD</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Amount (FC)</td><td>Total LC value in that currency.</td><td>50000</td><td>No</td></tr>
+    <tr><td class="k">Booked FX Rate</td><td>Planning rate, FC → NPR.</td><td>150.00</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Usance Days / Maturity Date</td><td>Shown only for type Usance. How long you may delay payment, and the due date.</td><td>90 / 2026-12-10</td><td>No</td></tr>
+    <tr><td class="k">LC Expiry Date</td><td>Last date the LC can be used.</td><td>2026-11-30</td><td>No</td></tr>
+    <tr><td class="k">Goods Description</td><td>What is being imported.</td><td>Laptops — Acer Aspire</td><td>No</td></tr>
+  </table></div>
+  <p class="small"><b>TT and Advance Payment</b> are not real LCs. Choose one of them and LC No, Issuing Bank and LC Expiry Date disappear, because they do not apply.</p>
+
+  <h3>Section 2 — Shipment</h3>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Meaning</th><th>Example</th></tr>
+    <tr><td class="k">BL No</td><td>Bill of Lading number (sea freight).</td><td>MSCU1234567</td></tr>
+    <tr><td class="k">AWB No</td><td>Air Waybill number (air freight).</td><td>176-12345670</td></tr>
+    <tr><td class="k">Shipment Date</td><td>Date the goods left the supplier's country.</td><td>2026-09-01</td></tr>
+    <tr><td class="k">Port of Loading / Discharge</td><td>Where the goods left from and arrived at.</td><td>Shanghai / Kolkata</td></tr>
+    <tr><td class="k">Vessel / Flight</td><td>Ship or flight carrying the goods.</td><td>CA419</td></tr>
+    <tr><td class="k">Package Count</td><td>Boxes, cartons or pallets.</td><td>12</td></tr>
+  </table></div>
+  <p class="small">All optional.</p>
+
+  <h3>Section 3 — Freight Forwarding</h3>
+  <p>Every charge for getting the goods to you: freight, insurance, demurrage, clearing agent, bank charges, interest. One line per charge. Click <b>+ Add Line</b> for more.</p>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Meaning</th><th>Example</th><th>Required</th></tr>
+    <tr><td class="k">Description</td><td>What the charge is. Type, or pick a suggestion.</td><td>Freight, Insurance, Demurrage, Clearing and Forwarding, Bank Charges, Interest, Other</td><td>Recommended</td></tr>
+    <tr><td class="k">Account (Dr)</td><td>The expense account for this charge.</td><td>Freight Charges A/c</td><td>Only if Capitalize is unticked</td></tr>
+    <tr><td class="k">Credited To</td><td>Who gets paid. Choose one:<br><b>Payable to Party</b> — pick the forwarder or agent; you owe them and their balance goes up.<br><b>Paid via Bank/Cash</b> — pick the bank or cash account it was already paid from.</td><td>Global Forwardings / Nabil Bank A/c</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Amount (NPR)</td><td>The charge in NPR.</td><td>50000</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Invoice No / Date</td><td>The forwarder's bill number and date.</td><td>INV-8821 / 2026-09-10</td><td>No</td></tr>
+    <tr><td class="k">Capitalize</td><td>Ticked: add to the cost of goods. Unticked: book as a separate expense.</td><td>Ticked</td><td>Ticked by default</td></tr>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><h4>Ticked (Capitalize)</h4><p>The charge is spread over all items in the shipment by value. Each item's landed cost goes up a little. Usual for freight and insurance.</p></div>
+    <div class="card"><h4>Unticked</h4><p>The charge goes straight to the account on that line as an expense. Item cost does not change. You <b>must</b> choose an account. Some firms treat bank charges this way.</p></div>
+  </div>
+  <p class="small">Either is correct. It is your company's choice, per line.</p>
+
+  <h3>Section 4 — Customs / Pragyapan Patra</h3>
+  <p>One line per customs declaration. Most shipments need one.</p>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Meaning</th><th>Example</th><th>Required</th></tr>
+    <tr><td class="k">PP No / PP Date</td><td>Declaration number and clearance date.</td><td>078-079/1234 / 2026-09-15</td><td>No</td></tr>
+    <tr><td class="k">Customs Office</td><td>Which office processed it.</td><td>Tribhuvan Airport Customs</td><td>No</td></tr>
+    <tr><td class="k">Assessable Value (NPR)</td><td>The value customs used to work out duty.</td><td>7500000</td><td>No</td></tr>
+    <tr><td class="k">Duty %</td><td>Duty rate.</td><td>5</td><td>No</td></tr>
+    <tr><td class="k">Duty Amount (NPR)</td><td>Duty actually charged.</td><td>375000</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Import VAT (NPR)</td><td>VAT charged at customs.</td><td>1023750</td><td>No</td></tr>
+    <tr><td class="k">Customs Payment Account</td><td>Below the table. The bank account duty and VAT are paid from. Blank = Settlement Account.</td><td>Nabil Bank A/c</td><td>No</td></tr>
+  </table></div>
+  <ul>
+    <li><b>Duty is always added to the cost of goods.</b> No choice here.</li>
+    <li><b>Import VAT is never added to cost.</b> It is tax you claim back, so it goes to VAT Receivable.</li>
+  </ul>
+
+  <h3>Section 5 — Lines (the goods)</h3>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Meaning</th><th>Example</th><th>Required</th></tr>
+    <tr><td class="k">Item</td><td>From your Item Master. Type 2 letters to search.</td><td>Acer Aspire Laptop</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Description</td><td>A note for this line.</td><td>Model A315</td><td>No</td></tr>
+    <tr><td class="k">Qty</td><td>Number of units.</td><td>100</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Rate (FC)</td><td>Price per unit in foreign currency.</td><td>500</td><td><span class="pill bad">Yes</span></td></tr>
+    <tr><td class="k">Amount (FC) / (NPR)</td><td>Calculated. Qty × Rate, then × Booked FX Rate.</td><td>50000 / 7500000</td><td>—</td></tr>
+    <tr><td class="k">Batch / Expiry</td><td>For items tracked by batch or with a shelf life.</td><td>B2026-09 / 2028-01-01</td><td>No</td></tr>
+    <tr><td class="k">Landed Rate / Amount (NPR)</td><td>Calculated. True cost per unit and for the line.</td><td>79250 / 7925000</td><td>—</td></tr>
+  </table></div>
+  <p class="small">While the shipment is a Draft the landed columns are an <b>estimate</b> that updates as you type. After Land &amp; Post they show the final figures.</p>
+
+  <h3>Landed cost — a worked example</h3>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Amount</th></tr>
+    <tr><td>Goods: 100 laptops @ USD 500</td><td class="num">USD 50,000</td></tr>
+    <tr><td>Booked FX rate (example only)</td><td class="num">USD 1 = NPR 150.00</td></tr>
+    <tr><td>Goods value in NPR (50,000 × 150)</td><td class="num">NPR 7,500,000</td></tr>
+    <tr><td>Customs duty (Section 4)</td><td class="num">NPR 375,000</td></tr>
+    <tr><td>Freight, capitalized (Section 3)</td><td class="num">NPR 50,000</td></tr>
+    <tr><td>Charges to add on (375,000 + 50,000)</td><td class="num">NPR 425,000</td></tr>
+    <tr><td class="k">Total landed cost (7,500,000 + 425,000)</td><td class="num"><b>NPR 7,925,000</b></td></tr>
+    <tr><td class="k">Landed cost per laptop (÷ 100)</td><td class="num"><b>NPR 79,250</b></td></tr>
+    <tr><td>Landed cost per USD of goods (÷ 50,000)</td><td class="num">NPR 158.50</td></tr>
+  </table></div>
+  <p>The supplier billed NPR 75,000 per laptop at the booked rate. Each one really costs NPR 79,250 once duty and freight are counted. Import VAT is not in this figure. With several items, the add-on charges are shared by each item's share of the invoice value.</p>
+
+  <h3>Section 6 — Settlement</h3>
+  <div class="tbl"><table>
+    <tr><th>Field</th><th>Meaning</th><th>Required</th></tr>
+    <tr><td class="k">Settlement Account</td><td>The bank account that pays the supplier (the LC value).</td><td><span class="pill bad">Yes, to Land &amp; Post</span></td></tr>
+    <tr><td class="k">Settled FX Rate</td><td>The rate the bank really charged. Not the booked rate.</td><td><span class="pill bad">Yes, to Land &amp; Post</span></td></tr>
+  </table></div>
+  <p class="small">If the settled rate differs from the booked rate, the system books the difference as an exchange gain or loss for you.</p>
+
+  <h3>Two different "status" fields</h3>
+  <div class="grid2">
+    <div class="card"><h4>System status (banner at the top)</h4>
+      <p><b>Draft</b>: change anything; nothing posted.<br><b>Landed</b>: locked; the entry is final.<br><b>Voided</b>: cancelled after landing.</p>
+      <p class="small">Set by the system.</p></div>
+    <div class="card"><h4>LC Status (dropdown in Section 1)</h4>
+      <p>Issued → Shipped → Received → Settled → Closed.</p>
+      <p class="small">Set by you, for tracking only. It never locks the screen or touches the accounts.</p></div>
+  </div>
+
+  <h3>Before you click Land &amp; Post</h3>
+  <ul>
+    <li>Every item has the right Qty and Rate (FC).</li>
+    <li>Every freight charge you have an invoice for is entered, with Capitalize and Credited To set correctly.</li>
+    <li>Every Pragyapan Patra line has the <b>final</b> duty and VAT, not estimates.</li>
+    <li>Settlement Account is chosen and Settled FX Rate is the bank's actual rate.</li>
+    <li>The Landed Rate column looks reasonable.</li>
+    <li>In the <b>preview</b>, total debit equals total credit and the accounts are the ones you expect. You can print or export the preview.</li>
+  </ul>
+  <div class="callout red"><b>Land &amp; Post cannot be undone from this screen.</b>After it, the shipment is read-only. A wrong landed shipment needs a manager and a correcting entry.</div>
+  <p class="small">After landing, open <b>Cost Calculation Sheet</b> or <b>Itemwise Landing Cost</b> from the shipment to print or export the costing.</p>
+</section>
+
+<!-- ============================ 8 TERMS ============================ -->
+<section id="terms">
+  <h2><span class="n">8</span>Rules &amp; terms</h2>
+  <p class="lead">Use the search box to filter these rows.</p>
+  <h3>Accounting terms</h3>
+  <div class="tbl"><table>
+    <tr><th>Term</th><th>Plain meaning</th><th>In SiddhiGL</th></tr>
+    <tr><td class="k">Double entry</td><td>Every transaction has equal debits and credits.</td><td>A voucher will not save unless it balances.</td></tr>
+    <tr><td class="k">GL (General Ledger)</td><td>The full record of all accounts.</td><td><code>tran_head</code> + <code>tran_detail</code>.</td></tr>
+    <tr><td class="k">Voucher</td><td>One accounting entry with a number and date.</td><td>JV, PV, RV; bills and imports also create one.</td></tr>
+    <tr><td class="k">Account Type</td><td>A heading in the chart, such as "Bank Accounts".</td><td><code>account_types</code>, a tree.</td></tr>
+    <tr><td class="k">Posting level</td><td>A type low enough to hold real accounts.</td><td><code>tran_level = true</code>.</td></tr>
+    <tr><td class="k">Chart of Accounts (COA)</td><td>The list of ledger accounts.</td><td><code>chart_of_accounts</code>; menu "Accounts".</td></tr>
+    <tr><td class="k">Control account</td><td>One ledger account that totals many parties, e.g. Sundry Debtors.</td><td><code>requires_party = true</code>. Every line on it needs a party.</td></tr>
+    <tr><td class="k">Party / subsidiary</td><td>A customer (Debtor, D) or supplier (Creditor, C).</td><td><code>parties</code>, separate from the COA.</td></tr>
+    <tr><td class="k">Sundry Debtors / Creditors</td><td>Money customers owe you / you owe suppliers.</td><td>The two standard control accounts.</td></tr>
+    <tr><td class="k">Cost centre</td><td>A tag for branch, project or department.</td><td>On each line.</td></tr>
+    <tr><td class="k">Approve / Post</td><td>Check an entry / make it final.</td><td>Manager rank. Bills skip both.</td></tr>
+    <tr><td class="k">Void</td><td>Cancel a posted document without erasing it.</td><td><code>bill_void</code>; type <code>VOID</code>.</td></tr>
+    <tr><td class="k">Trial Balance</td><td>All balances listed; debits must equal credits.</td><td>First health check.</td></tr>
+    <tr><td class="k">Aging</td><td>Unpaid amounts grouped by how old they are.</td><td>Four buckets from Settings.</td></tr>
+    <tr><td class="k">Opening balance</td><td>What an account held on the day you started.</td><td>On the account; type <code>OB</code>.</td></tr>
+    <tr><td class="k">Periodic vs perpetual</td><td>Work out cost of sales once per period, or on every sale.</td><td>Periodic. See rule 5.</td></tr>
+    <tr><td class="k">Weighted average</td><td>Stock value ÷ stock quantity.</td><td>Stock Balance report.</td></tr>
+    <tr><td class="k">FX gain / loss</td><td>Difference from a changed exchange rate.</td><td>One account; sign tells which.</td></tr>
+  </table></div>
+  <h3>Nepal-specific terms</h3>
+  <div class="tbl"><table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td class="k">BS (Bikram Sambat)</td><td>Nepal's official calendar, about 56 years 8 months ahead of AD. New year in mid-April.</td></tr>
+    <tr><td class="k">Fiscal year</td><td>Shrawan 1 to Ashadh end (mid-July to mid-July). Written <code>2083/84</code>.</td></tr>
+    <tr><td class="k">IRD</td><td>Inland Revenue Department. Receives VAT returns and the registers.</td></tr>
+    <tr><td class="k">PAN / VAT number</td><td>Tax registration number of a business. Printed on bills and in the registers.</td></tr>
+    <tr><td class="k">VAT</td><td>Value Added Tax, 13% as standard. Set per tenant in <code>vat_pct</code>.</td></tr>
+    <tr><td class="k np">बिक्री खाता (Bikri Khata)</td><td>Sales register for IRD.</td></tr>
+    <tr><td class="k np">खरिद खाता (Kharid Khata)</td><td>Purchase register for IRD, including imports (<span class="np">पैठारी</span>).</td></tr>
+    <tr><td class="k np">प्रज्ञापन पत्र (Pragyapan Patra)</td><td>Customs declaration form.</td></tr>
+    <tr><td class="k">LC, TT, Usance</td><td>Ways to pay a foreign supplier: bank guarantee; direct bank transfer; LC with delayed payment.</td></tr>
+  </table></div>
+  <h3>Technical terms</h3>
+  <div class="tbl"><table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td class="k">Tenant</td><td>One customer's separate set of books.</td></tr>
+    <tr><td class="k">RPC</td><td>Calling a database function by name over the web.</td></tr>
+    <tr><td class="k">RLS</td><td>Row-level security: database rules about which rows a connection may see.</td></tr>
+    <tr><td class="k">SECURITY DEFINER</td><td>A function that runs with its owner's rights, not the caller's.</td></tr>
+    <tr><td class="k">service_role key</td><td>The master key to the database. Worker only.</td></tr>
+    <tr><td class="k">PostgREST</td><td>The Supabase layer that exposes functions at <code>/rest/v1/rpc/…</code>. Reload its schema after changes.</td></tr>
+    <tr><td class="k">Overload</td><td>Two functions with the same name but different parameters. Usually an accident here.</td></tr>
+    <tr><td class="k">SPA / hash route</td><td>One web page that swaps screens; the part after <code>#</code> names the screen.</td></tr>
+    <tr><td class="k">PWA / service worker</td><td>Installable web app; a background script that caches its files.</td></tr>
+    <tr><td class="k">Worker</td><td>A small program on Cloudflare's servers. Ours is the proxy.</td></tr>
+    <tr><td class="k">TDZ</td><td>JavaScript error from using a <code>const</code>/<code>let</code> before its declaration line has run.</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================ 9 STATUS ============================ -->
+<section id="status">
+  <h2><span class="n">9</span>Status &amp; backlog</h2>
+  <p class="lead">As of 2 Oct 2026. Items marked "confirm" should be checked with Suren.</p>
+
+  <div class="callout amber"><b>Deploy state: confirm.</b>The last notes (16 Sep) say nothing built since 6 Sep had been deployed. A local build ran on 16 Sep. The git log on this PC shows its last entry on 5 Sep, so most of September's work may be uncommitted. Check the Cloudflare Pages dashboard for the last deployment, and commit and push.</div>
+
+  <h3>What's built</h3>
+  <div class="tbl"><table>
+    <tr><th>Area</th><th>Status</th><th>Notes</th></tr>
+    <tr><td class="k">Login, forced password change, users &amp; roles</td><td><span class="pill ok">Built</span></td><td>bcrypt in the database. No session token (see security).</td></tr>
+    <tr><td class="k">Multi-tenant foundation</td><td><span class="pill ok">Built</span></td><td>Cross-tenant isolation tested.</td></tr>
+    <tr><td class="k">Masters: account types, accounts, parties, cost centres</td><td><span class="pill ok">Built</span></td><td>Party flag on types; account purposes; departments; account officer.</td></tr>
+    <tr><td class="k">Vouchers: JV, PV, RV; approve, post</td><td><span class="pill ok">Built</span></td><td>PV/RV real end-to-end test still open. No PV/RV edit mode or print.</td></tr>
+    <tr><td class="k">Six financial reports + audit log</td><td><span class="pill ok">Built</span></td><td>Print styling uneven.</td></tr>
+    <tr><td class="k">Sales &amp; purchase bills, returns</td><td><span class="pill warn">Built, untested with real data</span></td><td>No tenant has posted a bill. No edit; void and re-enter.</td></tr>
+    <tr><td class="k">Inventory: groups, items, stock ledger, adjustment, 2 reports</td><td><span class="pill warn">Built, untested end to end</span></td><td>No void for adjustments.</td></tr>
+    <tr><td class="k">Import goods v3 + preview + 2 costing reports</td><td><span class="pill warn">Built, browser test pending</span></td><td>3 draft shipments exist. None landed. No void for landed shipments.</td></tr>
+    <tr><td class="k">VAT / IRD: Bikri &amp; Kharid Khata Excel</td><td><span class="pill warn">Built, needs real bills</span></td><td>Return registers CSV only; IRD layout awaited.</td></tr>
+    <tr><td class="k">User defined reports</td><td><span class="pill ok">Built</span></td><td>Database side verified. No authoring screen.</td></tr>
+    <tr><td class="k">CSV import wizard (5 configs)</td><td><span class="pill warn">1 of 5 tested</span></td><td></td></tr>
+    <tr><td class="k">Setup wizard, Generate Accounts, sample data</td><td><span class="pill ok">Built, browser-confirmed</span></td><td>Used to set up MOS.</td></tr>
+    <tr><td class="k">DB-driven menu, icons, search, role dashboard</td><td><span class="pill ok">Built</span></td><td></td></tr>
+    <tr><td class="k">Custom domain gl.siddhi.cc</td><td><span class="pill grey">Pending</span></td><td>CORS already allows it.</td></tr>
+  </table></div>
+
+  <h3>Timeline</h3>
+  <div class="tbl"><table>
+    <tr><th>Date (2026)</th><th>What landed</th></tr>
+    <tr><td class="k">Late Aug</td><td>Moved from Google Apps Script to Vite + TypeScript + Cloudflare. Worker proxy. Core masters, vouchers, reports.</td></tr>
+    <tr><td class="k">3–4 Sep</td><td>Critical fixes: user management made tenant-safe; audit log cross-tenant hole closed. Git repo and Pages set up.</td></tr>
+    <tr><td class="k">5 Sep</td><td>Sales &amp; Purchase bills. Inventory control. PV/RV fixes.</td></tr>
+    <tr><td class="k">6 Sep</td><td>CSV import wizard. Import Goods v1. User Defined Reports.</td></tr>
+    <tr><td class="k">7 Sep</td><td>Sales/Purchase Returns. VAT / IRD registers. Role dashboard. Menu icons and search.</td></tr>
+    <tr><td class="k">12 Sep</td><td>Import Goods v2: LC type and status, many PP and freight lines, live landed cost. Tenant creation with Trading/Service templates.</td></tr>
+    <tr><td class="k">13 Sep</td><td>Sample data seeding. Setup Wizard. Land &amp; Post preview. Fixes: parties key, <code>item_master</code> policy, <code>IMP</code> type.</td></tr>
+    <tr><td class="k">14 Sep</td><td>Party flag on Account Types. Generate Accounts. <code>TPL-TRADING</code>. MOS onboarded. SANDBOX tenant deleted.</td></tr>
+    <tr><td class="k">15 Sep</td><td>Party types made per-tenant. Department and Account Officer. Account Purposes. Add-vs-Edit and typed-not-clicked fixes.</td></tr>
+    <tr><td class="k">16 Sep</td><td>Import Goods v3: every freight line credits a party or a bank. Cost Calculation Sheet and Itemwise Landing Cost.</td></tr>
+  </table></div>
+
+  <h3>Backlog</h3>
+  <h4>Do first</h4>
+  <ol>
+    <li>Confirm the deploy; commit and push all work.</li>
+    <li>Browser-test Import Goods v3: Party vs Bank/Cash lines, preview with Print/Export, both costing reports, one real Land &amp; Post with a gain and a loss case.</li>
+    <li>Post a real SB, PB, SR and PR; check Bikri Khata, Kharid Khata, return registers and dashboard figures.</li>
+    <li>Save a real Payment and Receipt Voucher end to end.</li>
+  </ol>
+  <h4>Security</h4>
+  <div class="tbl"><table>
+    <tr><th>Item</th><th>Priority</th><th>Note</th></tr>
+    <tr><td>Session token verified by the Worker; allow-list of function names</td><td><span class="pill bad">Before more go-lives</span></td><td>Today tenant and caller are taken on trust. The Worker will call <i>any</i> function, including <code>lite_</code> and support ones.</td></tr>
+    <tr><td>Turn on RLS for <code>tenants</code>, <code>tenant_modules</code>, <code>departments</code>, <code>bs_calendar</code>, <code>profit_methods</code>, <code>category_profit</code>, <code>backlog</code></td><td><span class="pill bad">Fix soon</span></td><td><code>departments</code> is newer than the old list.</td></tr>
+    <tr><td>Deliberate policies for the "on, no policy" tables</td><td><span class="pill grey">Low</span></td><td>Safe as is.</td></tr>
+    <tr><td>Drop stale overloads: <code>login_verify(p_username, p_password)</code> with no tenant, and <code>admin_delete_tenant(p_tenant)</code> with no caller</td><td><span class="pill bad">Fix soon</span></td><td>Found live on 2 Oct. Both are older, pre-tenant versions that the Worker can still reach. The app uses the 3-argument ones.</td></tr>
+    <tr><td>Confirm Supabase backup / point-in-time recovery window</td><td><span class="pill warn">Check</span></td><td>Dashboard → Settings → Database → Backups.</td></tr>
+    <tr><td>Put the database schema and functions into the git repo</td><td><span class="pill warn">Should</span></td><td>Today the database is the only copy of the business logic.</td></tr>
+  </table></div>
+  <h4>Features and clean-up</h4>
+  <div class="tbl"><table>
+    <tr><th>Item</th><th>Priority</th><th>Note</th></tr>
+    <tr><td>Register or remove CV, SV, PUR voucher types</td><td><span class="pill warn">Check</span></td><td>Offered on screen, not in <code>tran_type</code>.</td></tr>
+    <tr><td>IRD Excel layout for return registers</td><td><span class="pill blue">Waiting on client</span></td><td>Screen-only change once the template arrives.</td></tr>
+    <tr><td>Void / reversal for landed shipments and stock adjustments; bill edit</td><td><span class="pill blue">Planned</span></td><td>Void and re-enter only, today.</td></tr>
+    <tr><td>BS calendar pop-up on bill, voucher and import dates</td><td><span class="pill grey">Next</span></td><td><code>bs-picker.ts</code> is ready, unused.</td></tr>
+    <tr><td>"Switch to Trading mode" / Setup Trading Accounts button</td><td><span class="pill grey">Next</span></td><td>Functions are tenant-safe now.</td></tr>
+    <tr><td>SaaS console: create, reset, delete tenant with an arm/disarm interlock</td><td><span class="pill blue">Planned</span></td><td>See <a href="#decisions">Decisions</a>.</td></tr>
+    <tr><td>Admin screens for <code>udf_reports</code> and <code>menus</code></td><td><span class="pill grey">Later</span></td><td>SQL edits today.</td></tr>
+    <tr><td>More templates: <code>TPL-SERVICE</code>, distribution</td><td><span class="pill grey">Later</span></td><td>Needs a clean reference tenant.</td></tr>
+    <tr><td>Dashboard cards: receivables due, payables due, cash &amp; bank</td><td><span class="pill grey">Later</span></td><td></td></tr>
+    <tr><td>Print/PDF styling; thousands separators and dual dates in CSV</td><td><span class="pill grey">Later</span></td><td></td></tr>
+    <tr><td>Department-based menu access</td><td><span class="pill grey">Later</span></td><td></td></tr>
+    <tr><td>Test the 4 untested CSV imports; reference downloads for Parties and Items</td><td><span class="pill grey">Next</span></td><td></td></tr>
+    <tr><td>Delete dead code: <code>services/party.ts</code>, <code>services/number.ts</code>, <code>lib/supabase.ts</code>, the <code>@supabase/supabase-js</code> dependency, empty files <code>npm</code> and <code>siddhigl@0.1.0</code>, column <code>import_shipment.forwarder_name</code></td><td><span class="pill grey">Low</span></td><td></td></tr>
+    <tr><td>Decide <code>min_role</code> for Payment/Receipt menu rows (25, 26)</td><td><span class="pill grey">Low</span></td><td>Blank today.</td></tr>
+    <tr><td>MOS: should Staff Advance and Suppliers Advance be party-linked?</td><td><span class="pill warn">Suren to decide</span></td><td></td></tr>
+    <tr><td>SiddhiGL Lite: simple mobile app for non-accountants</td><td><span class="pill blue">Planned</span></td><td>Design reference exists.</td></tr>
+    <tr><td>Move off Supabase to self-hosted PostgreSQL + FastAPI</td><td><span class="pill blue">Long term</span></td><td>The reason for rule "no Supabase-only features".</td></tr>
+  </table></div>
+</section>
+
+<!-- ============================ 10 DECISIONS ============================ -->
+<section id="decisions">
+  <h2><span class="n">10</span>Decisions &amp; why</h2>
+  <p class="lead">Locked choices. Change one only after talking to Suren.</p>
+  <details open><summary>Foundation</summary>
+  <div class="tbl"><table>
+    <tr><th>Decision</th><th>Why</th></tr>
+    <tr><td class="k">Logic in PostgreSQL functions</td><td>One place for rules; portable to a self-hosted API later.</td></tr>
+    <tr><td class="k">Browser → Worker → database</td><td>The master key never reaches the browser.</td></tr>
+    <tr><td class="k">Deactivate, not delete</td><td>Protects audit history.</td></tr>
+    <tr><td class="k">No stored running balances</td><td>Balances derived from transactions can never go out of step.</td></tr>
+    <tr><td class="k">Parties outside the chart of accounts</td><td>Thousands of customers do not bloat the ledger; a control account links them.</td></tr>
+    <tr><td class="k">Cost centre on the line</td><td>One voucher can span branches.</td></tr>
+    <tr><td class="k">Equity is its own class</td><td>Clean Balance Sheet; not mixed into Liabilities.</td></tr>
+    <tr><td class="k">Menu is a global table; modules per tenant</td><td>Add or reorder menu items with no code change.</td></tr>
+    <tr><td class="k">Role rules decided in the database</td><td>The screen can be bypassed; the function cannot.</td></tr>
+  </table></div></details>
+  <details><summary>Accounts and onboarding</summary>
+  <div class="tbl"><table>
+    <tr><th>Decision</th><th>Why</th></tr>
+    <tr><td class="k">Party flag lives on Account Type; the account keeps its own copy</td><td>The type is the default for bulk generation; the account is what posting screens enforce.</td></tr>
+    <tr><td class="k"><code>acc_group</code> is for system automation only</td><td>Never reuse it as a dropdown filter. That is what Account Purposes are for.</td></tr>
+    <tr><td class="k">Account Purposes are data, managed by admins</td><td>"Every time code change is not viable."</td></tr>
+    <tr><td class="k">One guided wizard, not one giant CSV</td><td>A mixed sheet of trees and cross-references is unsafe to validate and shows the admin nothing.</td></tr>
+    <tr><td class="k">Business type is fixed at creation</td><td>Switching is a bigger feature, kept separate.</td></tr>
+    <tr><td class="k">Templates carry Account Types only</td><td>Accounts are generated; items and parties differ per business.</td></tr>
+    <tr><td class="k">Template tenants are never test tenants</td><td>A template must be safe to copy blind. SANDBOX drifted into both roles and was deleted.</td></tr>
+    <tr><td class="k">"Account Officer", not "Account Owner"</td><td>Avoids confusion with tenant ownership.</td></tr>
+  </table></div></details>
+  <details><summary>Bills, inventory, VAT</summary>
+  <div class="tbl"><table>
+    <tr><th>Decision</th><th>Why</th></tr>
+    <tr><td class="k">Bills post on save</td><td>Small businesses do not approve their own invoices.</td></tr>
+    <tr><td class="k">Returns are real document types (SR, PR)</td><td>IRD wants return registers; a void is not a return.</td></tr>
+    <tr><td class="k">Tracking mode per item</td><td>Stock items and service "bucket" items coexist.</td></tr>
+    <tr><td class="k">Separate stock ledger <code>item_trans</code></td><td>Fast, clear stock reports without joining bill tables.</td></tr>
+    <tr><td class="k">No perpetual COGS</td><td>The business runs a periodic trading account.</td></tr>
+    <tr><td class="k">Expiry is report-only</td><td>No automatic first-expiry-first-out costing.</td></tr>
+    <tr><td class="k">Four dedicated VAT screens, not UDF reports</td><td>IRD's layout has merged headers a generic grid cannot make.</td></tr>
+    <tr><td class="k">One row per bill in the registers</td><td>Matches the IRD form.</td></tr>
+    <tr><td class="k">PAN comes from the Party master</td><td>One source of truth.</td></tr>
+  </table></div></details>
+  <details><summary>Import goods</summary>
+  <div class="tbl"><table>
+    <tr><th>Decision</th><th>Why</th></tr>
+    <tr><td class="k">1 LC = 1 shipment</td><td>Keeps the model simple, even for revolving LCs.</td></tr>
+    <tr><td class="k">One voucher, at landing</td><td>Real numbers are known only after customs and settlement.</td></tr>
+    <tr><td class="k">Duty always capitalized; import VAT never</td><td>Duty is cost; VAT is claimable.</td></tr>
+    <tr><td class="k">Capitalize is a per-line choice for freight</td><td>Treatment of bank charges and interest is a judgement call (IAS 23).</td></tr>
+    <tr><td class="k">Every freight line credits a party or a bank</td><td>No control-account posting without a party, the same rule as everywhere else.</td></tr>
+    <tr><td class="k">One FX Gain/Loss account</td><td>The sign of the entry tells gain from loss.</td></tr>
+    <tr><td class="k">Allocate by invoice value; last line takes the remainder</td><td>The voucher balances to the paisa.</td></tr>
+    <tr><td class="k"><code>lc_status</code> separate from <code>status</code></td><td>Tracking label must not lock the form.</td></tr>
+    <tr><td class="k">LC margin left out</td><td>Rarely used on day one.</td></tr>
+    <tr><td class="k">Costing reports: same data as the Excel workbook, new layout</td><td>Suren's instruction; live from the shipment, never a static copy.</td></tr>
+  </table></div></details>
+  <details><summary>User defined reports and dangerous actions</summary>
+  <div class="tbl"><table>
+    <tr><th>Decision</th><th>Why</th></tr>
+    <tr><td class="k">Every report runs through <code>udf_report_run</code></td><td>One door to guard.</td></tr>
+    <tr><td class="k">Tenant filter lives in the <code>v_*</code> views</td><td>Safe no matter what SQL an author writes.</td></tr>
+    <tr><td class="k">A restricted role is the real wall</td><td>Text checks can be fooled; permissions cannot.</td></tr>
+    <tr><td class="k"><code>:name</code> parameters</td><td>Familiar from Delphi; values are quoted, never concatenated.</td></tr>
+    <tr><td class="k">Future tenant delete/reset needs an interlock</td><td>A flag <code>tenants.dangerous_actions_enabled</code> that only support can set by hand, that disarms itself after one use; plus a preview with counts, typing the tenant code, a retention window, and an audit entry.</td></tr>
+    <tr><td class="k">Clear Sample Data and Start Over need no interlock</td><td>They only remove unused rows.</td></tr>
+  </table></div></details>
+</section>
+
+<!-- ============================ 11 TRAPS ============================ -->
+<section id="traps">
+  <h2><span class="n">11</span>Traps we fell into</h2>
+  <p class="lead">Each one cost real time. Symptom first, so you can recognise it.</p>
+  <h3>Database</h3>
+  <div class="tbl"><table>
+    <tr><th>Symptom</th><th>Cause</th><th>Rule</th></tr>
+    <tr><td>A function "did not change", or two versions exist.</td><td><code>CREATE OR REPLACE</code> with a new parameter list makes a second overload. A changed return column list is refused outright.</td><td>Drop the old signature first. Check <code>pg_proc</code> after.</td></tr>
+    <tr><td>App says the function does not exist.</td><td>PostgREST schema cache is stale.</td><td><code>notify pgrst, 'reload schema';</code></td></tr>
+    <tr><td>A query returns nothing, with no error.</td><td>RLS is on with no policy and the function is not <code>SECURITY DEFINER</code>.</td><td>Check <code>prosecdef</code>. Caused "item F001 does not exist" and "account officer admin does not exist".</td></tr>
+    <tr><td>"column reference is ambiguous" at run time.</td><td><code>RETURNS TABLE</code> column names clash with table columns.</td><td>Alias every table; qualify every column.</td></tr>
+    <tr><td>Second tenant cannot use a code; dropdown empty for everyone but one tenant.</td><td>Primary key lacked <code>tenant_id</code> (<code>parties</code>, then <code>party_types</code>).</td><td><code>tenant_id</code> belongs in the primary key and in every foreign key.</td></tr>
+    <tr><td>Saving a new document type fails.</td><td>Its code is not in <code>tran_type</code>.</td><td>Register it first. Land &amp; Post never worked until <code>IMP</code> was added.</td></tr>
+    <tr><td>New menu group invisible.</td><td>Reused code + <code>on conflict do nothing</code> skipped the insert; children hung under the wrong parent.</td><td>List all codes before choosing.</td></tr>
+    <tr><td>New menu item invisible.</td><td><code>node_type</code> left out.</td><td>Always set <code>'F'</code> or <code>'B'</code>.</td></tr>
+    <tr><td>Audit trigger fails under RLS.</td><td>No insert policy on <code>audit_log</code>.</td><td>Keep the "audit insert" policy.</td></tr>
+    <tr><td>Fifteen functions broke at once.</td><td>The 2-argument <code>user_has_rank</code> was dropped.</td><td>Find all callers before dropping.</td></tr>
+    <tr><td>Trading setup posts to a heading.</td><td><code>acc_group</code> tag on both a parent and its child.</td><td>Tag the posting-level row only.</td></tr>
+    <tr><td>Generated accounts numbered like their type.</td><td>Copied a shortcut from the sample seeder.</td><td>Real rule: type padded to 5 + 2-digit sequence.</td></tr>
+    <tr><td>Copied tenant lost its party flags.</td><td>New column not added to the copy query.</td><td>After adding a column, search for every <code>INSERT … SELECT</code> on that table.</td></tr>
+    <tr><td>Audit rows remain after a tenant wipe.</td><td>The deletes themselves are audited.</td><td>Clear <code>audit_log</code> last.</td></tr>
+    <tr><td><code>SET ROLE</code> fails inside a function.</td><td>Not allowed in <code>SECURITY DEFINER</code>.</td><td>Use a second function <i>owned by</i> the restricted role.</td></tr>
+    <tr><td>Report parameter trips "leftover placeholder".</td><td><code>::type</code> contains a colon.</td><td>Use <code>CAST(x AS type)</code>.</td></tr>
+  </table></div>
+  <h3>Screens</h3>
+  <div class="tbl"><table>
+    <tr><th>Symptom</th><th>Cause</th><th>Rule</th></tr>
+    <tr><td>You fixed it but still see the old screen.</td><td>The PWA served cached files.</td><td>Test in incognito, or DevTools → Application → Service Workers → Update on reload.</td></tr>
+    <tr><td>Only the first digit sticks in a cell.</td><td>The cell's own input handler rebuilt the whole table.</td><td>Inside a cell handler, update totals in place (<code>textContent</code>); never re-render rows.</td></tr>
+    <tr><td>"+ Add Line" does nothing.</td><td>A <code>const</code> was declared after the first render call (TDZ).</td><td>Declare everything a render function reads before calling it.</td></tr>
+    <tr><td>Same TDZ error across two screens.</td><td>Identical helper copied into two lazy-loaded files.</td><td>Shared helpers live once, in <code>lib/ui-helpers.ts</code>.</td></tr>
+    <tr><td>Element with <code>hidden</code> still shows.</td><td>Any CSS <code>display</code> rule beats the browser's <code>[hidden]</code> rule.</td><td>Use <code>el.style.display</code>.</td></tr>
+    <tr><td>Typed a code, tabbed away, row saved blank.</td><td>Old typeaheads committed only on mouse click.</td><td>Use <code>attachLookup</code>. On blur accept an exact match or clear.</td></tr>
+    <tr><td>New record fails with "Account not found".</td><td>Add/Edit decided from the visible code box, which auto-suggest had filled.</td><td>Send the original key from a tracking variable.</td></tr>
+    <tr><td>Editing a party wiped its address.</td><td>The list function did not return a column the save function writes.</td><td>List and save must cover the same columns.</td></tr>
+    <tr><td>Tagged accounts, dropdown still shows all.</td><td>Tagging makes accounts eligible; the field must also be pointed at the purpose.</td><td>See <a href="#how-masters">Account Purpose</a>.</td></tr>
+    <tr><td>Nepali-date column shows an English date.</td><td>Fallback <code>bill_date_nep ?? bill_date</code>.</td><td>Fall back to <code>toBS(bill_date)</code>.</td></tr>
+    <tr><td>Every Expense type shows as "O".</td><td>Screen expected <code>X</code>; database stores <code>O</code>.</td><td>Read real values from the database before mapping labels.</td></tr>
+    <tr><td>"possibly null" inside a later closure.</td><td>TypeScript forgets an earlier null check inside a function defined afterwards.</td><td><code>const h = head;</code> after the check; use <code>h</code>.</td></tr>
+    <tr><td>Wordmark colour differs between screens.</td><td>Hard-coded colour copies.</td><td>One class, <code>.brand-accent</code>.</td></tr>
+    <tr><td>Phantom empty line on a new voucher.</td><td>List started as <code>[makeLine()]</code>.</td><td>Start collections empty.</td></tr>
+  </table></div>
+  <h3>Working method</h3>
+  <ul>
+    <li><b>Read the live function before coding against it.</b> Two services once called functions with wrong names and parameters.</li>
+    <li><b>Database changes go live instantly; screens only on deploy.</b> A half-shipped change can break the live app.</li>
+    <li><b>When Claude writes files to this PC, verify them.</b> A write has reported success without changing the file, four times. Re-read the file and compare size and checksum.</li>
+    <li><b>A clean build proves little if it ran on a stale copy.</b> Build on the real folder.</li>
+    <li><b>When generalising a special case, check it matches the general rule.</b></li>
+  </ul>
+</section>
+
+<!-- ============================ 12 DOCS ============================ -->
+<section id="docs">
+  <h2><span class="n">12</span>Old documents map</h2>
+  <p class="lead">Everything below is now covered here. Where an old document disagreed with the code or the live database, this guide follows the code and database.</p>
+  <div class="tbl"><table>
+    <tr><th>Old document</th><th>Now covered in</th><th>Safe to delete?</th></tr>
+    <tr><td><code>doc/Import-LC-Module-User-Guide.docx</code></td><td><a href="#lc">7. User guide</a>. Updated for the new "Credited To" freight column; the old header fields Forwarder Name and Freight Payment Account are gone. The worked example's arithmetic is corrected.</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>doc/Guide to Tenant Setup with admin user.docx</code></td><td><a href="#ops">6. Onboarding</a>. Its five manual SQL inserts are replaced by one script.</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>doc/SiddhiGL Onboarding New Customer.docx</code> (really the 14 Sep status report)</td><td><a href="#ops-create">6</a>, <a href="#how-wizard">3. Setup wizard</a>, <a href="#traps">11</a></td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>doc/SiddhiGL Status report Sep 12 2026.docx</code></td><td><a href="#how">3</a>, <a href="#db">5</a>, <a href="#status">9</a>–<a href="#traps">11</a></td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>status-report.md</code> (project root, 15 Sep)</td><td>Same. The 16 Sep version in the Claude project is newer and is also covered.</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>Claude outputs/status-report.md</code>, <code>SiddhiGL Status Report.docx</code> (4 Sep)</td><td><a href="#status">9. Timeline</a></td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>Claude outputs/new-tenant-user-setup-guide.md</code></td><td><a href="#ops-create">6. Create the tenant</a>, <a href="#ops-users">Users</a></td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>Claude outputs/tenant-first-time-setup-guide.md</code> and <code>-1.md</code></td><td><a href="#ops-wizard">6. Setup in the app</a></td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>Claude outputs/onboard-new-customer.md</code></td><td><a href="#ops">6</a></td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>Claude outputs/cleanup_NDS_full.sql</code>, <code>cleanup_NDS_transactions.sql</code></td><td><a href="#ops-clean">6. Cleanup scripts</a>, generalised to any tenant</td><td><span class="pill ok">Yes</span></td></tr>
+    <tr><td><code>doc/1645950199_Sales_register.xlsx</code>, <code>doc/1645950238_Purchase_Register.xlsx</code></td><td>IRD's own templates. Source material, not documentation.</td><td><span class="pill bad">Keep</span></td></tr>
+    <tr><td>Claude project docs (<code>claude/*.md</code>: plans and fix notes, 17 files)</td><td>Summarised across <a href="#how">3</a>, <a href="#decisions">10</a>, <a href="#traps">11</a>. They live in the Claude project, not in this folder.</td><td>Your choice</td></tr>
+  </table></div>
+  <div class="callout"><b>What this guide does not replace</b>The exact body of each database function. That exists only in Supabase. Until the schema is saved in the repo, the database is the reference.</div>
+  <p class="small">Keep this guide current: when you ship something, update sections 3, 5 and 9, and section 11 if you hit a new problem, in the same change.</p>
+</section>
+
+</main>
+</div>
+<button class="top" id="topBtn" title="Back to top">↑</button>
+
+<script>
+(function(){
+  /* t: dir | ts | html | js | css | cfg | sec | sql | md | doc | xls      g: live | repo | secret | warn | own */
+  var T=[
+  {n:'D:\\Projects\\SiddhiGL',t:'dir',o:1,d:'The whole project. Only dist/ is uploaded to the web.',c:[
+    {n:'src',t:'dir',g:'live',o:1,d:'All application code. Vite bundles it into dist/.',c:[
+      {n:'main.ts',t:'ts',g:'live',d:'Entry point. Route table (VIEW_INIT), login guard, loads views on demand.'},
+      {n:'style.css',t:'css',g:'live',d:'All shared styles: .btn, .field, .date-bs, .brand-accent, sidebar.'},
+      {n:'vite-env.d.ts',t:'ts',g:'repo',d:'Type hint for import.meta.env.'},
+      {n:'lib',t:'dir',g:'live',d:'Plumbing shared by every screen.',c:[
+        {n:'rpc.ts',t:'ts',g:'live',d:'rpc(fn, params): POST to the Worker; throws the database error text.'},
+        {n:'session.ts',t:'ts',g:'live',d:'Login, logout, changePassword, ctx(), role numbers. Session kept in localStorage.'},
+        {n:'perm.ts',t:'ts',g:'live',d:'can("voucher.approve"), hasRank(n): hide buttons by role.'},
+        {n:'bs-calendar.ts',t:'ts',g:'live',d:'BS ↔ AD conversion, years 1990–2099. isoToBs, bsToIso.'},
+        {n:'ui-helpers.ts',t:'ts',g:'live',d:'todayIso, toBS, fmt, escHtml, escAttr, q. Do not copy these into views.'},
+        {n:'import-wizard.ts',t:'ts',g:'live',d:'Generic CSV import wizard: template, preview, import, summary.'},
+        {n:'excel-export.ts',t:'ts',g:'live',d:'exportAoaToXlsx(): real .xlsx with merged cells (SheetJS).'},
+        {n:'supabase.ts',t:'ts',g:'warn',d:'Retired stub. Safe to delete.'}
+      ]},
+      {n:'components',t:'dir',g:'live',d:'Reusable screen parts.',c:[
+        {n:'sidebar.ts',t:'ts',g:'live',d:'Builds the menu from menu_list. FORM_ROUTE and ICON_PATHS live here.'},
+        {n:'lookup-overlay.ts',t:'ts',g:'live',d:'attachLookup(): typeahead dropdown for any input.'},
+        {n:'confirm-dialog.ts',t:'ts',g:'live',d:'confirmDialog(message): yes/no modal.'},
+        {n:'posting-preview-dialog.ts',t:'ts',g:'live',d:'Dr/Cr preview before posting, with Print and Export.'},
+        {n:'bs-picker.ts',t:'ts',g:'warn',d:'Pop-up BS calendar. Built, not used by any screen yet.'}
+      ]},
+      {n:'services',t:'dir',g:'live',d:'One thin wrapper per database function. No logic.',c:[
+        {n:'lookup.ts',t:'ts',g:'live',d:'LOOKUP_MAP + lookupData(): caching and search for all dropdowns.'},
+        {n:'voucher.ts',t:'ts',g:'live',d:'List, approve, unapprove, post vouchers.'},
+        {n:'bill.ts',t:'ts',g:'live',d:'bill_save, list, get, void. Types SB, PB, SR, PR.'},
+        {n:'import-shipment.ts',t:'ts',g:'live',d:'Import goods types, LC_TYPES, LC_STATUSES, and all shipment calls.'},
+        {n:'report.ts',t:'ts',g:'live',d:'Trial balance, ledger, day book, P&L, balance sheet, aging.'},
+        {n:'vat-report.ts',t:'ts',g:'live',d:'bill_vat_register for the four VAT registers.'},
+        {n:'udf-report.ts',t:'ts',g:'live',d:'User defined reports: list, params, run.'},
+        {n:'config.ts',t:'ts',g:'live',d:'Company settings, clear sample data, trading setup wrappers.'},
+        {n:'setup-wizard.ts',t:'ts',g:'live',d:'Wizard progress, finish, start over.'},
+        {n:'account.ts · account-type.ts · account-purpose.ts',t:'ts',g:'live',d:'Chart of accounts masters.'},
+        {n:'cost-centre.ts · department.ts · user-mgmt.ts',t:'ts',g:'live',d:'Small masters and users.'},
+        {n:'menu.ts · dashboard.ts · audit.ts',t:'ts',g:'live',d:'Menu rows, dashboard cards, audit log.'},
+        {n:'party.ts · number.ts',t:'ts',g:'warn',d:'Not imported anywhere. Candidates for deletion.'}
+      ]},
+      {n:'views',t:'dir',g:'live',d:'One file per screen. Each exports init(el).',c:[
+        {n:'login.ts',t:'ts',g:'live',d:'Login and change-password screens.'},
+        {n:'dashboard.ts',t:'ts',g:'live',d:'Role-based cards.'},
+        {n:'account-type.ts · account-master.ts · account-purpose.ts',t:'ts',g:'live',d:'Account type tree, accounts, purpose tags.'},
+        {n:'party-master.ts · cost-centre.ts · department.ts',t:'ts',g:'live',d:'Parties, cost centres, departments.'},
+        {n:'voucher-form.ts · voucher-list.ts · posted-list.ts',t:'ts',g:'live',d:'Journal voucher, approval list, posted list.'},
+        {n:'pv-rv.ts',t:'ts',g:'live',d:'Payment and Receipt voucher, one shared file (initPV, initRV).'},
+        {n:'bill-form.ts · bill-list.ts',t:'ts',g:'live',d:'Sales/Purchase bills and returns, shared. Print invoice.'},
+        {n:'item-group.ts · item-master.ts · stock-adjustment.ts',t:'ts',g:'live',d:'Inventory masters and lost/damaged entry.'},
+        {n:'import-shipment-form.ts · import-shipment-list.ts',t:'ts',g:'live',d:'Import LC screen and list, Land & Post.'},
+        {n:'setup-wizard.ts',t:'ts',g:'live',d:'Seven-step first-time setup.'},
+        {n:'company-config.ts · users.ts · audit-log.ts',t:'ts',g:'live',d:'Settings, Users & Roles, Audit Log.'},
+        {n:'udf-report-list.ts · udf-report-view.ts',t:'ts',g:'live',d:'Report catalogue and generic grid.'},
+        {n:'reports',t:'dir',g:'live',d:'Fixed-layout reports.',c:[
+          {n:'trial-balance.ts · ledger.ts · day-book.ts',t:'ts',g:'live',d:'Core books.'},
+          {n:'balance-sheet.ts · profit-loss.ts · aging.ts',t:'ts',g:'live',d:'Financial statements and aging.'},
+          {n:'bikri-khata.ts · kharid-khata.ts · return-register.ts',t:'ts',g:'live',d:'IRD VAT registers.'},
+          {n:'stock-balance.ts · expiry-report.ts',t:'ts',g:'live',d:'Inventory reports.'},
+          {n:'cost-calculation-sheet.ts · itemwise-landing-cost.ts',t:'ts',g:'live',d:'Import costing reports, opened from a shipment.'}
+        ]}
+      ]},
+      {n:'import-configs',t:'dir',g:'live',d:'One config per CSV import.',c:[
+        {n:'shared.ts',t:'ts',g:'live',d:'fetchAccountTypes, fetchAccounts, isPostableAccount, parseBool, parseNum.'},
+        {n:'chart-of-accounts.ts · parties.ts · items.ts',t:'ts',g:'live',d:'Master imports.'},
+        {n:'opening-balance.ts · bills.ts',t:'ts',g:'live',d:'Opening balances; Sales/Purchase bills.'}
+      ]},
+      {n:'types/index.ts',t:'ts',g:'live',d:'Shared TypeScript shapes (CompanyConfig, LookupRow …).'}
+    ]},
+    {n:'worker',t:'dir',g:'own',d:'The Cloudflare Worker proxy. Deployed separately.',c:[
+      {n:'worker.js',t:'js',g:'own',d:'POST /rpc/<fn> → Supabase with the secret key. CORS rules.'},
+      {n:'wrangler.toml',t:'cfg',g:'own',d:'Worker name siddhigl-proxy.'}
+    ]},
+    {n:'public/_redirects',t:'cfg',g:'live',d:'Sends every path to index.html (needed for a single-page app).'},
+    {n:'index.html',t:'html',g:'live',d:'The page shell: login box and app shell.'},
+    {n:'vite.config.ts',t:'cfg',g:'repo',d:'Build + PWA settings (name, colours, icons, auto-update).'},
+    {n:'tsconfig.json · package.json · package-lock.json',t:'cfg',g:'repo',d:'TypeScript and npm settings. Dependencies: xlsx, vite, vite-plugin-pwa.'},
+    {n:'.env.local',t:'sec',g:'secret',d:'VITE_WORKER_URL. Not in git. Not a secret key, but keep keys out of here.'},
+    {n:'.gitignore',t:'cfg',g:'repo',d:'Ignores node_modules, dist, .env*, Claude outputs.'},
+    {n:'dist',t:'dir',g:'live',d:'Build output. This is what gets deployed. Never edit by hand.'},
+    {n:'doc',t:'dir',g:'repo',d:'This guide, and the two IRD Excel templates.'},
+    {n:'Claude outputs',t:'dir',g:'warn',d:'Old drafts, now covered by this guide. Not in git.'},
+    {n:'node_modules · .git · .wrangler',t:'dir',g:'repo',d:'Tooling folders. Leave alone.'},
+    {n:'npm · siddhigl@0.1.0',t:'cfg',g:'warn',d:'Empty files created by a mistyped command. Delete.'}
+  ]}];
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+  function row(x,isDir){
+    var ty=x.t==='dir'?'DIR':x.t.toUpperCase();
+    return '<span class="ft-name">'+(isDir?'<span class="ft-chev">▶</span>':'<span class="ft-chev"></span>')+
+      '<span class="ft-type t-'+x.t+'">'+ty+'</span>'+(isDir?'<b>'+esc(x.n)+'</b>':'<span class="nm">'+esc(x.n)+'</span>')+'</span>'+
+      (x.g?'<span class="ft-tag '+x.g+'">'+({live:'shipped',repo:'repo only',secret:'secret',warn:'unused',own:'server'})[x.g]+'</span>':'<span></span>')+
+      '<span class="ft-desc">'+esc(x.d||'')+'</span>';
+  }
+  function build(list){
+    return list.map(function(x){
+      if(x.c) return '<details'+(x.o?' open':'')+'><summary class="ft-row">'+row(x,true)+'</summary><div class="ft-kids">'+build(x.c)+'</div></details>';
+      return '<div class="ft-row">'+row(x,false)+'</div>';
+    }).join('');
+  }
+  var ft=document.getElementById('ft'); ft.innerHTML=build(T);
+  document.getElementById('ftOpen').onclick=function(){ft.querySelectorAll('details').forEach(function(d){d.open=true})};
+  document.getElementById('ftClose').onclick=function(){ft.querySelectorAll('details').forEach(function(d,i){d.open=i===0})};
+
+  var root=document.documentElement;
+  try{var t=localStorage.getItem('sgl-theme'); if(t) root.setAttribute('data-theme',t);}catch(e){}
+  document.getElementById('themeBtn').onclick=function(){
+    var cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var nx=cur==='dark'?'light':'dark'; root.setAttribute('data-theme',nx);
+    try{localStorage.setItem('sgl-theme',nx);}catch(e){}
+  };
+  document.getElementById('topBtn').onclick=function(){scrollTo({top:0,behavior:'smooth'})};
+  var side=document.getElementById('side');
+  document.getElementById('menuBtn').onclick=function(){side.classList.toggle('open')};
+  document.querySelectorAll('nav a').forEach(function(a){a.addEventListener('click',function(){side.classList.remove('open')})});
+
+  var links=[].slice.call(document.querySelectorAll('nav a'));
+  var targets=links.map(function(a){return document.querySelector(a.getAttribute('href'))}).filter(Boolean);
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id)})}
+  })},{rootMargin:'0px 0px -75% 0px'});
+  targets.forEach(function(t){io.observe(t)});
+
+  var q=document.getElementById('q');
+  var sections=[].slice.call(document.querySelectorAll('main section'));
+  var rows=[].slice.call(document.querySelectorAll('main table tr')).filter(function(r){return !r.querySelector('th') && !r.querySelector('td[rowspan]') && !r.closest('table').querySelector('td[rowspan]')});
+  q.addEventListener('input',function(){
+    var v=q.value.trim().toLowerCase();
+    rows.forEach(function(r){r.classList.toggle('hide',!!v && r.textContent.toLowerCase().indexOf(v)<0)});
+    sections.forEach(function(s){s.classList.toggle('hide',!!v && s.textContent.toLowerCase().indexOf(v)<0)});
+    document.querySelectorAll('main details').forEach(function(d){ if(v && d.textContent.toLowerCase().indexOf(v)>=0) d.open=true; });
+    links.forEach(function(a){
+      var t=document.querySelector(a.getAttribute('href'));
+      var host=t && (t.tagName==='SECTION'?t:t.closest('section'));
+      a.classList.toggle('hide',!!v && (!host || host.textContent.toLowerCase().indexOf(v)<0));
+    });
+    document.querySelectorAll('nav .grp').forEach(function(g){g.classList.toggle('hide',!!v)});
+    document.querySelector('.hero').classList.toggle('hide',!!v);
+  });
+})();
+</script>
+</body>
+</html>

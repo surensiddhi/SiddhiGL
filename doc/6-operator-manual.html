@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator manual — SiddhiGL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F7F3EA; --card:#FFFFFF; --ink:#26201A; --ink-soft:#6B6154; --line:#E5DCCB;
+  --sindoor:#B45309; --sindoor-soft:#FBEBD3; --brass:#0B6A9E; --brass-soft:#E1EEF6;
+  --ok:#2E7D51; --ok-soft:#E3F1E8; --warn:#A0600A; --warn-soft:#FBEFD9; --bad:#B23A3A; --bad-soft:#F8E1E1;
+  --code-bg:#F1EADC;
+  --font:"Inter","Noto Sans Devanagari",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#16130F; --card:#211C16; --ink:#EFE6D8; --ink-soft:#B3A590; --line:#3A3027;
+    --sindoor:#F0A33C; --sindoor-soft:#3A2A12; --brass:#7CC0EA; --brass-soft:#17303F;
+    --ok:#6CC38F; --ok-soft:#1C3326; --warn:#E3A84E; --warn-soft:#3A2C14; --bad:#EB7C7C; --bad-soft:#3B1E1E;
+    --code-bg:#2B241C;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:var(--sindoor)}
+code{font-family:var(--mono);font-size:.86em;background:var(--code-bg);padding:1px 5px;border-radius:4px;word-break:break-word}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+.bar a{text-decoration:none;font-weight:600}
+.bar button{font:inherit;font-size:13px;font-weight:600;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+main{max-width:860px;margin:0 auto;padding:26px 20px 70px}
+.hero{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 24px;margin-bottom:26px}
+.hero .no{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--brass)}
+.hero h1{margin:2px 0 4px;font-size:27px;color:var(--sindoor);line-height:1.25}
+.hero p{margin:6px 0;color:var(--ink-soft)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--brass-soft);color:var(--brass);white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.grey{background:var(--code-bg);color:var(--ink-soft)}
+h2{font-size:21px;margin:34px 0 8px;padding-top:6px;border-top:3px solid var(--sindoor);display:inline-block}
+h3{font-size:16px;margin:22px 0 6px}
+.lead{color:var(--ink-soft);margin:2px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0}
+.callout{border-left:4px solid var(--brass);background:var(--brass-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+.callout.red{border-color:var(--bad);background:var(--bad-soft)}
+.callout.green{border-color:var(--ok);background:var(--ok-soft)}
+.callout.amber{border-color:var(--warn);background:var(--warn-soft)}
+.callout b:first-child{display:block;margin-bottom:2px}
+.tbl{overflow-x:auto;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--code-bg);font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.k{font-weight:600}
+ol,ul{padding-left:22px} li{margin:3px 0}
+.steps{counter-reset:s;list-style:none;padding:0;margin:14px 0}
+.steps>li{counter-increment:s;position:relative;padding:2px 0 16px 44px}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--sindoor);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps>li>b:first-child{display:block;font-size:16px}
+.see{display:block;margin-top:4px;padding:5px 10px;border-radius:6px;background:var(--ok-soft);color:var(--ok);font-size:14px}
+.see::before{content:"You should see: ";font-weight:700}
+figure{margin:10px 0 4px}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}
+figcaption{font-size:12.5px;color:var(--ink-soft);margin-top:4px}
+.small{font-size:13px;color:var(--ink-soft)}
+/* forms */
+.form .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-bottom:10px}
+.form .row.one{grid-template-columns:1fr}
+.form .row.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.form label.f{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft)}
+.form input[type=text],.form textarea{width:100%;border:none;border-bottom:1.5px solid var(--ink-soft);background:transparent;color:var(--ink);font:inherit;padding:5px 2px;border-radius:0}
+.form input[type=text]:focus,.form textarea:focus{outline:none;border-bottom-color:var(--sindoor)}
+.form textarea{resize:vertical;min-height:54px;border:1.5px solid var(--line);border-radius:6px;padding:6px 8px}
+.tick{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.tick:last-child{border-bottom:none}
+.tick input{width:18px;height:18px;margin-top:3px;flex:none;accent-color:var(--sindoor)}
+.tick span small{display:block;color:var(--ink-soft);font-size:13px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 20px;padding:4px 0}
+.opts label{display:flex;gap:6px;align-items:center}
+.opts input{accent-color:var(--sindoor)}
+.sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media (max-width:640px){.form .row,.form .row.three,.sign{grid-template-columns:1fr} main{padding:18px 14px 60px}}
+@media print{
+  @page{size:A4;margin:14mm}
+  :root{--paper:#fff;--card:#fff;--ink:#000;--ink-soft:#444;--line:#bbb;--sindoor:#8a3f06;--brass:#0B6A9E;
+        --ok-soft:#fff;--warn-soft:#fff;--bad-soft:#fff;--brass-soft:#fff;--code-bg:#f2f2f2;--sindoor-soft:#fff}
+  body{font-size:11.5pt;line-height:1.4}
+  .bar,.noprint{display:none!important}
+  main{max-width:none;padding:0}
+  .hero{border:none;padding:0;margin-bottom:10px} .hero h1{font-size:18pt}
+  .card{break-inside:avoid;padding:8px 12px;margin:8px 0}
+  h2{font-size:13pt;margin:14px 0 4px;display:block;width:fit-content;break-after:avoid;page-break-after:avoid} .steps>li{break-inside:avoid}
+  .callout{break-inside:avoid;border:1px solid #999;border-left-width:4px}
+  a{color:inherit;text-decoration:none}
+  body.compact{font-size:9.5pt;line-height:1.3}
+  body.compact .hero p,body.compact .hero .meta,body.compact .lead{display:none}
+  body.compact .hero h1{font-size:15pt;margin:0} body.compact .hero{margin-bottom:4px}
+  body.compact h2{font-size:10.5pt;margin:8px 0 2px;border-top-width:2px;padding-top:2px}
+  body.compact .card{padding:5px 10px;margin:4px 0;border-radius:6px}
+  body.compact .form .row{gap:4px 14px;margin-bottom:4px}
+  body.compact .form label.f{font-size:7.5pt}
+  body.compact .form input[type=text]{padding:7px 2px 1px}
+  body.compact .tick{padding:2.5px 0} body.compact .tick input{width:12px;height:12px;margin-top:2px}
+  body.compact .tick span small{font-size:8pt;display:inline;margin-left:6px}
+  body.compact .callout{padding:4px 10px;margin:4px 0}
+  body.compact th,body.compact td{padding:3px 8px}
+  body.compact .form textarea{min-height:34px}
+  body.compact .sign{gap:10px} body.compact .small{display:none}
+}
+.steps .tbl{margin:8px 0 2px} h2{scroll-margin-top:10px}
+@media print{.steps>li::before{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="index.html">&larr; SiddhiGL documents</a>
+  <button onclick="window.print()">Print or save as PDF</button>
+</div>
+<main>
+<div class="hero">
+  <div class="no">Document 6</div>
+  <h1>Operator manual</h1>
+  <p>Step-by-step help for the customer's staff, one task at a time. Part 1 covers items, prices, VIP customers and the sales bill. More tasks will be added.</p>
+  <div class="meta">
+    <span class="pill">For: the customer's staff</span>
+    <span class="pill grey">Last checked 18 Oct 2026</span>
+    <span class="pill warn">Part 1 · Screenshots to be added</span>
+  </div>
+</div>
+
+<div class="card">
+  <b>In this part</b>
+  <ol style="margin:6px 0 0">
+    <li><a href="#t1">Make an item group</a></li>
+    <li><a href="#t2">Add an item</a></li>
+    <li><a href="#t3">Set an item's prices</a></li>
+    <li><a href="#t4">Set up a VIP customer</a></li>
+    <li><a href="#t5">Print or export the price list</a></li>
+    <li><a href="#t6">Make a sales bill</a></li>
+  </ol>
+</div>
+
+<div class="callout"><b>Who can do what</b>Tasks 1 to 3 and the price changes in task 5 need a <b>Manager</b> or <b>Admin</b> login. Tasks 4 and 6 can be done by a <b>User</b>. If a button is missing on your screen, your login does not have the right role: ask your admin.</div>
+<div class="callout amber"><b>Prices are before VAT</b>Every price you type in SiddhiGL is the price <u>before</u> VAT. The bill adds 13% VAT on top for items that carry VAT.</div>
+
+<!-- 1 -->
+<h2 id="t1">1. Make an item group</h2>
+<p class="lead">Groups keep items in order, for example "Noodles", "Biscuits", "Drinks". The price list prints by group. Optional, but useful once you have many items.</p>
+<ol class="steps">
+  <li><b>Open Item Group</b>Left menu: <b>Inventory → Item Group</b>.</li>
+  <li><b>Click "+ Add Group"</b>At the top right. A panel opens on the right.</li>
+  <li><b>Type a Code and a Name</b>Code: short, for example <code>NDL</code>. Name: for example <code>Noodles</code>. The code cannot be changed later. Leave <b>Parent Group</b> empty unless this is a group inside another group.</li>
+  <li><b>Click Save</b><span class="see">"Item group saved", and the group in the list.</span></li>
+</ol>
+<p class="small">To rename a group, click <b>Edit</b> on its row. A group no longer used: click <b>Deactivate</b>. Nothing is ever deleted.</p>
+<p class="small">Screenshot to be added: Item Group list with the Add Group panel.</p>
+
+<!-- 2 -->
+<h2 id="t2">2. Add an item</h2>
+<p class="lead">Every product you buy or sell is an item. Add it once; after that you only pick it on bills.</p>
+<ol class="steps">
+  <li><b>Open Item Master</b>Left menu: <b>Inventory → Item Master</b>, then click <b>+ Add Item</b>.</li>
+  <li><b>Fill in the boxes</b>
+    <div class="tbl"><table>
+      <tr><th>Box</th><th>What to type</th></tr>
+      <tr><td class="k">Code *</td><td>Your own short code, for example <code>RARA01</code>. Cannot be changed later.</td></tr>
+      <tr><td class="k">Name *</td><td>As it should print on the bill, for example <code>Rara Noodle 75g</code>.</td></tr>
+      <tr><td class="k">Unit</td><td>pcs, pkt, kg, box…</td></tr>
+      <tr><td class="k">Sales Account</td><td>Type a few letters (for example "sales") and pick from the list. <b>Needed</b>, or the item cannot go on a sales bill.</td></tr>
+      <tr><td class="k">Purchase Account</td><td>Same way (for example "purchase"). Needed for purchase bills.</td></tr>
+      <tr><td class="k">Price for 1 (before VAT)</td><td>The normal selling price of one unit. Quantity prices come in task 3.</td></tr>
+      <tr><td class="k">VIP customer discount</td><td>% off for VIP customers. 0 = none. See task 4.</td></tr>
+      <tr><td class="k">Item Group</td><td>Pick the group from task 1, or leave "none".</td></tr>
+      <tr><td class="k">HS Code</td><td>Imported goods only: pick the code. Local goods: leave "none (local goods)". A new code is added first under <b>Inventory → HS Code</b>.</td></tr>
+      <tr><td class="k">Tracking</td><td><b>Quantity tracked</b> if you count stock of this item. Otherwise the other choice.</td></tr>
+      <tr><td class="k">Taxable</td><td>Ticked if VAT applies. <b>Untick</b> only for VAT-exempt goods. The bill follows this tick; it cannot be changed on the bill.</td></tr>
+    </table></div>
+  </li>
+  <li><b>Click Save</b><span class="see">"Item saved", and the item in the list.</span></li>
+</ol>
+<div class="callout amber"><b>Check the Taxable tick and the accounts</b>These two decide the VAT and where the sale is recorded. A wrong tick means a wrong VAT bill.</div>
+<p class="small">Screenshot to be added: Item Master with the Add Item panel.</p>
+
+<!-- 3 -->
+<h2 id="t3">3. Set an item's prices</h2>
+<p class="lead">Each item has a price for 1, and can have cheaper prices each when more is bought. Example: 1 pkt at 25, 2 or more at 22 each, 6 or more at 21 each.</p>
+<ol class="steps">
+  <li><b>Open Price List</b>Left menu: <b>Inventory → Price List</b>. Find the item with the search box or the group list.</li>
+  <li><b>Click "Change price" on its row</b>A form opens for that one item.</li>
+  <li><b>Type the "Price for 1"</b>Before VAT.</li>
+  <li><b>Add quantity prices, if any</b>Click <b>+ Add quantity price</b>. A line appears: "Buy [ 2 ] pkt or more: [ 22 ] each". Type the quantity and the price each. The line under it checks your sum, for example "So 2 pkt = 44.00". Add one line per level.</li>
+  <li><b>Click Save</b><span class="see">"Saved the price of Rara Noodle 75g."</span></li>
+</ol>
+<div class="tbl"><table>
+  <tr><th>The customer buys</th><th>Price each</th><th>Amount</th></tr>
+  <tr><td>1 pkt</td><td>25</td><td>25.00</td></tr>
+  <tr><td>5 pkt</td><td>22 (reached "2 or more")</td><td>110.00</td></tr>
+  <tr><td>6 pkt</td><td>21 (reached "6 or more")</td><td>126.00</td></tr>
+</table></div>
+<p class="small">The whole quantity gets one price. To remove a level, click <b>Remove</b> on its line, then Save. Old prices are kept in a history. If the line under a price turns orange, the quantity price is higher than the price for 1: check it.</p>
+
+<!-- 4 -->
+<h2 id="t4">4. Set up a VIP customer</h2>
+<p class="lead">A VIP customer gets a % discount on items, worked out on the bill by itself. Two things must be set: the % on the item, and the VIP tick on the customer.</p>
+<h3>a. Give the item a VIP %</h3>
+<ol class="steps">
+  <li><b>Open the item</b><b>Inventory → Item Master</b>, click <b>Edit</b> on the item's row.</li>
+  <li><b>Type the VIP customer discount</b>For example <code>5</code> for 5% off. Then <b>Save</b>.<span class="see">the % in the "VIP %" column of the list.</span></li>
+</ol>
+<h3>b. Tick the customer as VIP</h3>
+<ol class="steps">
+  <li><b>Open Parties</b>Left menu: <b>Parties → Parties</b>. For a new customer click <b>+ New Party</b>; for an existing one click <b>Edit</b> on its row.</li>
+  <li><b>For a new customer, fill in</b><b>Party Type</b>: the customer (debtors) type. <b>Party Code</b> is suggested for you. <b>Party Name</b>, and <b>Tax Number</b> with <b>Tax Type</b> (PAN or VAT) if they have one: it prints on the bill.</li>
+  <li><b>Tick "VIP customer"</b>Near the bottom of the panel. Then click <b>Save Party</b>.<span class="see">"Party saved successfully", and a small VIP mark next to the name in the list.</span></li>
+</ol>
+<div class="callout"><b>When the VIP discount applies</b>Only on the <b>price for 1</b>, that is, below the item's first quantity price. Item at 25, 2+ at 22, VIP 5%: a VIP buying 1 pkt pays 25 less 1.25 discount. A VIP buying 3 pkt pays 22 each, with no VIP discount. An item with no quantity prices gets the VIP discount at any quantity.</div>
+
+<!-- 5 -->
+<h2 id="t5">5. Print or export the price list</h2>
+<ol class="steps">
+  <li><b>Open Price List</b><b>Inventory → Price List</b>. Pick a group to print only that group, or leave "All groups".</li>
+  <li><b>Click Print</b>Choose the options: <b>show HS code</b>, <b>leave out items with no price</b>, and the VAT note. Then <b>Print now</b>.<span class="see">a price list with your company name, date in AD and BS, and the prices before and including VAT.</span></li>
+  <li><b>For Excel, click Excel</b>The file downloads with every item and its quantity prices.</li>
+</ol>
+<p class="small">If nothing opens when you print, allow pop-ups for this site in the browser.</p>
+<h3>Changing all prices at once</h3>
+<p>Manager or Admin only. Click <b>Bulk change</b>, type the % (for example <code>5</code> to raise, <code>-3</code> to lower), choose the rounding, and whether quantity prices change too. Click <b>Change prices</b> and confirm. It changes only the items now listed, so pick the group first.</p>
+
+<!-- 6 -->
+<h2 id="t6">6. Make a sales bill</h2>
+<ol class="steps">
+  <li><b>Open a new bill</b>Left menu: <b>Sales → New Sale Bill</b>.</li>
+  <li><b>Choose the Payment Mode</b>
+    <div class="tbl"><table>
+      <tr><th>Mode</th><th>Then</th></tr>
+      <tr><td class="k">Cash, Bank, Digital</td><td><b>Cash / Bank A/c</b> is filled in when there is only one; otherwise pick it. The customer box is optional and shows "Cash Customer". <b>Pick the customer if they are VIP</b>, or no VIP discount is given.</td></tr>
+      <tr><td class="k">Credit</td><td>Pick the customer in <b>Bill To (Customer)</b>: type a few letters and pick from the list. The <b>Due Date</b> fills in from their credit days; change it only if agreed otherwise.</td></tr>
+    </table></div>
+  </li>
+  <li><b>Check the date</b>Today is filled in, in AD and BS.</li>
+  <li><b>Add the items</b>In the <b>Item</b> box type part of the name or code and pick from the list. Type the <b>Qty</b>. The <b>Rate</b> fills in by itself from the price list, using the right quantity price, and the levels show under it. The <b>Discount</b> column fills in for a VIP customer. The <b>VAT</b> box follows the item and cannot be changed. Click <b>+ Add Line</b> for the next item.</li>
+  <li><b>Check the totals</b>Total, Less: Discount, Non-taxable Amount (VAT-exempt items), Taxable Amount, VAT 13%, Grand Total.</li>
+  <li><b>Click Save</b><span class="see">"Saved as SB-2083/84-0001" (your next bill number).</span></li>
+  <li><b>Click Print</b>Give the printed bill to the customer. Then <b>New / Clear</b> for the next bill.</li>
+</ol>
+<div class="callout red"><b>A saved bill cannot be edited</b>Bill numbers must stay in order for the tax office. If a saved bill is wrong, do not make a second bill to fix it, and do not throw away the print. Tell your manager: the bill is cancelled (voided) and made again.</div>
+
+<h3>If the bill will not save</h3>
+<div class="tbl"><table>
+  <tr><th>Message</th><th>Do this</th></tr>
+  <tr><td>Please select a payment mode.</td><td>Choose Cash, Bank, Digital or Credit at the top.</td></tr>
+  <tr><td>Please select the cash / bank account.</td><td>Pick the account next to the payment mode.</td></tr>
+  <tr><td>Please select bill to (customer).</td><td>A credit bill needs a customer. Pick one.</td></tr>
+  <tr><td>No Cash account set up…</td><td>Ask your admin. The account must be tagged in Account Master.</td></tr>
+  <tr><td>…have no sales account configured. Set it in Item Master first.</td><td>Ask a manager to fill the item's Sales Account (task 2).</td></tr>
+  <tr><td>Every line needs both an account and an amount…</td><td>A line has no quantity or rate. Fill it, or delete the empty line.</td></tr>
+</table></div>
+
+<h2>Coming in later parts</h2>
+<p class="small">Purchase bills, sales and purchase returns, receipts and payments, stock balance and adjustment, reports, VAT registers (Bikri and Kharid Khata), month-end.</p>
+
+</main>
+</body>
+</html>
